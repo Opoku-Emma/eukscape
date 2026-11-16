@@ -1,0 +1,188 @@
+"""Command line: metavisualize validate | tally | merge | report | run.
+Input problems are printed as one "error:" message without a traceback; the exit status is 1."""
+
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+
+from metavisualize import __version__
+from metavisualize.errors import InputError
+from metavisualize.merge import run_merge
+from metavisualize.parsers import dbcan, eggnog, metaeuk
+from metavisualize.report import build_report
+from metavisualize.sheet import read_sheet, shard
+from metavisualize.tally import TallyConfig, bin_labels, run_tally
+
+
+## === START: Helpers === ##
+def edges(text: str) -> tuple[int, ...]:
+    """Comma-separated bin edges, e.g. 100,300,1000."""
+    try:
+        return tuple(int(x) for x in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r}: expected whole numbers separated by commas") from None
+
+
+def tally_config(args) -> TallyConfig:
+    """TallyConfig from the parsed options, bins checked before any sample is read."""
+    config = TallyConfig(length_edges=args.length_bins, exon_edges=args.exon_bins,
+                         dbcan_min_tools=args.dbcan_min_tools)
+    bin_labels(config.length_edges)
+    bin_labels(config.exon_edges)
+    return config
+## === END: Helpers === ##
+
+
+## === START: Commands === ##
+def cmd_validate(args) -> int:
+    """Check the sheet and print the formats detected in every file's first lines."""
+    samples = read_sheet(args.sheet)
+    seen, problems = Counter(), []
+    for s in samples:
+        records = metaeuk.fasta_lengths(s.metaeuk_fasta)
+        first = next(records, None)
+        records.close()
+        if first is None:
+            problems.append(f"{s.sample_id}: {s.metaeuk_fasta} has no proteins")
+        elif metaeuk.exons_from_header(first[0]) is None:
+            seen["MetaEuk FASTA, renamed headers (no exon counts)"] += 1
+        else:
+            seen["MetaEuk FASTA, MetaEuk headers"] += 1
+        for name, path, detect in (("eggNOG-mapper", s.eggnog, lambda p: eggnog.detect(p)[0]),
+                                   ("run_dbcan", s.dbcan, dbcan.detect)):
+            if path is None:
+                seen[f"{name}: not given"] += 1
+                continue
+            try:
+                seen[f"{name} {detect(path)}"] += 1
+            except InputError as error:
+                problems.append(f"{s.sample_id}: {error}")
+        if s.input_bp is None and s.contigs is None:
+            seen["no input_bp or contigs (left out of the yield chart)"] += 1
+    print(f"{len(samples):,} samples in {args.sheet}")
+    for label, n in sorted(seen.items()):
+        print(f"  {n:>7,}  {label}")
+    for problem in problems:
+        print(f"problem: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+def cmd_tally(args) -> int:
+    """Tally the selected samples."""
+    config = tally_config(args)
+    samples = read_sheet(args.sheet)
+    if args.sample:
+        unknown = set(args.sample) - {s.sample_id for s in samples}
+        if unknown:
+            raise InputError(f"not in the sheet: {', '.join(sorted(unknown))}")
+        samples = [s for s in samples if s.sample_id in set(args.sample)]
+    elif args.shard:
+        samples = shard(samples, args.shard)
+    failed = run_tally(samples, args.out, config, args.protein_groups, args.force, args.jobs)
+    if failed:
+        print(f"{len(failed)} of {len(samples)} sample(s) failed: {', '.join(failed)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_merge(args) -> int:
+    """Merge the tallies."""
+    info = run_merge(read_sheet(args.sheet, check_files=False), args.tallies, args.out, args.allow_missing)
+    print(f"Merged {info['samples_merged']:,} of {info['samples_in_sheet']:,} samples "
+          f"({info['proteins']:,} proteins) into {args.out}")
+    return 0
+
+
+def cmd_report(args) -> int:
+    """Statistics, charts and the report."""
+    try:
+        build_report(args.merged, args.out, args.group_by, args.top, args.min_proteins, tuple(args.format.split(",")))
+    except NotImplementedError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_run(args) -> int:
+    """tally, merge and report in one go on this machine."""
+    out = args.out
+    args.sample, args.shard, args.force, args.out = None, None, False, out / "tallies"
+    if cmd_tally(args):
+        return 1
+    args.tallies, args.out, args.allow_missing = out / "tallies", out / "merged", False
+    cmd_merge(args)
+    args.merged, args.out = out / "merged", out / "report"
+    return cmd_report(args)
+## === END: Commands === ##
+
+
+## === START: Parser === ##
+def add_tally_options(p) -> None:
+    """Options shared by tally and run."""
+    p.add_argument("--protein-groups", type=Path, help="TSV sample_id, protein_id, group for all samples")
+    p.add_argument("--length-bins", type=edges, default=(100, 300, 1000), help="length bin edges in aa")
+    p.add_argument("--exon-bins", type=edges, default=(2, 4, 10), help="exons-per-protein bin edges")
+    p.add_argument("--dbcan-min-tools", type=int, default=2, help="run_dbcan v4 only: tools that must agree")
+    p.add_argument("--jobs", type=int, default=1, help="samples tallied in parallel")
+
+
+def add_report_options(p) -> None:
+    """Options shared by report and run."""
+    p.add_argument("--group-by", action="append", default=[], help="sample column or protein_group; repeatable")
+    p.add_argument("--top", type=int, default=20, help="features shown per chart and table")
+    p.add_argument("--min-proteins", type=int, default=100, help="smallest sample or group used for rates")
+    p.add_argument("--format", default="svg,pdf", help="chart formats, comma-separated")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """The argparse tree."""
+    parser = argparse.ArgumentParser(prog="metavisualize", description=__doc__.splitlines()[0])
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("validate", help="check the sample sheet and detected file formats")
+    p.add_argument("sheet", type=Path)
+    p.set_defaults(func=cmd_validate)
+
+    p = sub.add_parser("tally", help="reduce samples to count tables")
+    p.add_argument("sheet", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    which = p.add_mutually_exclusive_group()
+    which.add_argument("--sample", action="append", help="sample_id to tally; repeatable")
+    which.add_argument("--shard", help="K/N: the K-th of N contiguous blocks of rows (e.g. a Slurm array task)")
+    p.add_argument("--force", action="store_true", help="re-tally samples whose tally is up to date")
+    add_tally_options(p)
+    p.set_defaults(func=cmd_tally)
+
+    p = sub.add_parser("merge", help="combine tallies into matrices and a per-sample summary")
+    p.add_argument("sheet", type=Path)
+    p.add_argument("--tallies", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--allow-missing", action="store_true", help="merge even if some samples have no tally")
+    p.set_defaults(func=cmd_merge)
+
+    p = sub.add_parser("report", help="statistics, charts and report from a merge directory")
+    p.add_argument("merged", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    add_report_options(p)
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("run", help="tally, merge and report on one machine")
+    p.add_argument("sheet", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    add_tally_options(p)
+    add_report_options(p)
+    p.set_defaults(func=cmd_run)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one command; input errors become a one-line message and exit status 1."""
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except InputError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+## === END: Parser === ##

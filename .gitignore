@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pixi/
+.pytest_cache/
+.ruff_cache/
+.venv/
+# Local test runs and Slurm logs.
+scratch/
+logs/
+*.out
+*.err

@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metavisualize"
+version = "0.1.0.dev0"
+description = "Dataset-level summaries of MetaEuk, eggNOG-mapper and dbCAN output across many samples"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Opoku Emma", email = "eopoku@wm.edu" }]
+requires-python = ">=3.10"
+dependencies = ["polars>=1.0", "matplotlib>=3.8"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+metavisualize = "metavisualize.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metavisualize"]
+
+## === START: pixi (local development) === ##
+[tool.pixi.workspace]
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "osx-arm64"]
+
+[tool.pixi.dependencies]
+python = "3.13.*"
+polars = ">=1.0"
+matplotlib = ">=3.8"
+pytest = ">=8"
+ruff = ">=0.6"
+
+[tool.pixi.pypi-dependencies]
+metavisualize = { path = ".", editable = true }
+
+[tool.pixi.tasks]
+test = "pytest -q"
+lint = "ruff check src tests"
+## === END: pixi (local development) === ##
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors, import order, and a docstring on every module, class and function.
+select = ["F", "E", "I", "D100", "D101", "D102", "D103"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103"]
