@@ -1,4 +1,4 @@
-"""Command line: eukscape validate | tally | merge | report | run.
+"""Command line: eukscape sheet | validate | tally | merge | report | run.
 Input problems are printed as one "error:" message without a traceback; the exit status is 1."""
 
 import argparse
@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from eukscape import __version__
+from eukscape.discover import SEARCHED, build_sheet
 from eukscape.errors import InputError
 from eukscape.merge import run_merge
 from eukscape.parsers import dbcan, eggnog, metaeuk
@@ -35,6 +36,28 @@ def tally_config(args) -> TallyConfig:
 
 
 ## === START: Commands === ##
+def cmd_sheet(args) -> int:
+    """Find each sample's files and write the sample sheet."""
+    roots = {"metaeuk_fasta": args.metaeuk, "eggnog": args.eggnog, "dbcan": args.dbcan, "contigs": args.contigs}
+    patterns = {"metaeuk_fasta": args.metaeuk_pattern, "eggnog": args.eggnog_pattern,
+                "dbcan": args.dbcan_pattern, "contigs": args.contigs_pattern}
+    info = build_sheet(args.metadata, roots, patterns, args.out)
+    print(f"Wrote {args.out}: {info['samples']:,} samples")
+    for column in SEARCHED:
+        if column in info["columns"]:
+            source, found, missing = info["columns"][column]
+            blank = f", {missing:,} blank (not run)" if missing else ""
+            print(f"  {column:<14} {found:>7,} found{blank}  [{source}]")
+        else:
+            print(f"  {column:<14} not searched")
+    if info["rejected"]:
+        print(f"{len(info['rejected'])} candidate file(s) rejected by their content, e.g.:", file=sys.stderr)
+        for line in info["rejected"][:10]:
+            print(f"  {line}", file=sys.stderr)
+    print(f"Next: eukscape validate {args.out}")
+    return 0
+
+
 def cmd_validate(args) -> int:
     """Check the sheet and print the formats detected in every file's first lines."""
     samples = read_sheet(args.sheet)
@@ -138,6 +161,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="eukscape", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("sheet", help="build the sample sheet by finding each sample's files")
+    p.add_argument("metadata", type=Path, help="TSV with a sample_id column and any metadata columns")
+    p.add_argument("--out", type=Path, required=True, help="sample sheet to write")
+    for option, what in (("metaeuk", "MetaEuk protein FASTA"), ("eggnog", "*.emapper.annotations"),
+                         ("dbcan", "run_dbcan overview.tsv / overview.txt"), ("contigs", "contig FASTA")):
+        p.add_argument(f"--{option}", type=Path, metavar="DIR", help=f"folder searched for each sample's {what}")
+        p.add_argument(f"--{option}-pattern", metavar="TEMPLATE",
+                       help=f"path under --{option} with {{sample}}, e.g. '{{sample}}/file'; skips the search")
+    p.set_defaults(func=cmd_sheet)
 
     p = sub.add_parser("validate", help="check the sample sheet and detected file formats")
     p.add_argument("sheet", type=Path)

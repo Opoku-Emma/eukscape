@@ -73,11 +73,13 @@ pixi run lint
 ## Quick start
 
 ```bash
+# metadata.tsv: a sample_id column plus any metadata (site, depth, ...)
+eukscape sheet metadata.tsv --metaeuk runs/ --eggnog runs/ --dbcan runs/ --out samples.tsv
 eukscape validate samples.tsv                 # check every file and the formats detected, before a long run
 eukscape run samples.tsv --out results/ --jobs 8 --group-by site
 ```
 
-`run` does `tally`, `merge` and `report` on one machine. Open `results/report/report.html` to see every chart and
+`sheet` finds each sample's files and writes the sample sheet (see [The sample sheet](#the-sample-sheet)). `run` does `tally`, `merge` and `report` on one machine. Open `results/report/report.html` to see every chart and
 table in one page.
 
 For large datasets, run the steps separately (see [Running on a cluster](#running-on-a-cluster)):
@@ -122,7 +124,45 @@ required input.
 
 ## The sample sheet
 
-A tab-separated file with a header row and one row per sample:
+The sample sheet lists every sample's files and metadata. Let `eukscape sheet` write it: give it a metadata TSV
+with a `sample_id` column (plus any columns you want to group by) and the folders holding each tool's output.
+
+```bash
+eukscape sheet metadata.tsv --out samples.tsv \
+    --metaeuk metaeuk_runs/ --eggnog eggnog_runs/ --dbcan dbcan_runs/ --contigs assemblies/
+eukscape validate samples.tsv
+```
+
+Only `--metaeuk` is required; the folders can all be the same folder. The sheet gets absolute paths, so it works
+from any directory, and you can open and edit it before running anything else. `sheet` prints how many files it
+found for each tool.
+
+How files are matched to samples:
+
+- **Per-sample folders** (`runs/S1/predsResults.fas`, `runs/S1/dbcan/overview.tsv`,
+  `runs/S1/metaeuk/predicted_proteins.fasta`): a file belongs to the sample whose ID is the exact name of a folder in
+  its path.
+- **Flat folders** (`runs/S1.fas`, `runs/S1.emapper.annotations`, `runs/S1_overview.tsv`): a file belongs to the
+  sample whose ID starts its name, followed by `.`, `_` or `-`. `S1` never picks up `S10`'s files.
+- Which tool a file is for comes from its name (`.fas`/`.fasta`/`.fa`/`.faa`, `.emapper.annotations`,
+  `overview.tsv`/`overview.txt`) and is then confirmed from its first lines: MetaEuk's `*.codon.fas` and contig
+  files are not taken as proteins, and `.emapper.hits` or `.seed_orthologs` are ignored.
+- Folders ending in `.inprogress` or containing `.failed_` are skipped.
+- A sample with no eggNOG, dbCAN or contigs file gets a blank cell ("not run"). A sample with no MetaEuk FASTA is an
+  error.
+- If a sample has two candidate files for one tool, `sheet` stops and names them. Point it at the right one with
+  a pattern, a path under the tool's folder with `{sample}` in it. A pattern skips the search, which is also faster
+  on very large folders:
+
+  ```bash
+  eukscape sheet metadata.tsv --out samples.tsv \
+      --metaeuk runs/ --metaeuk-pattern '{sample}/metaeuk/predicted_proteins.fasta'
+  ```
+
+- A path column already in the metadata (for example `contigs` or `input_bp`) is kept as you wrote it and not
+  searched.
+
+You can also write the sheet by hand. It is a tab-separated file with a header row and one row per sample:
 
 | sample_id | metaeuk_fasta | eggnog | dbcan | contigs | site | depth_m |
 |---|---|---|---|---|---|---|
@@ -144,7 +184,8 @@ A tab-separated file with a header row and one row per sample:
 - Relative paths are read relative to the sample sheet's folder.
 - **A blank cell means "not available".** In the example, S2 has no dbCAN result, so it is left out of every CAZyme
   number rather than counted as having no CAZymes. EukScape never turns a missing input into a zero.
-- File formats are detected from their header lines, never from file names. Name your files however you like.
+- File formats are detected from their header lines, never from file names. In a hand-written sheet, name your
+  files however you like (`eukscape sheet` uses names to find candidates; use a `--<tool>-pattern` for unusual ones).
 
 ## Grouping proteins
 
@@ -167,6 +208,7 @@ Then report with `--group-by protein_group`.
 
 | command | what it does |
 |---|---|
+| `sheet METADATA --out SHEET --metaeuk DIR` | Finds each sample's files (also `--eggnog`, `--dbcan`, `--contigs` DIR) and writes the sample sheet. |
 | `validate SHEET` | Checks the sheet (unique IDs, files exist) and prints the format detected for every file. Reads only headers, so it is fast. |
 | `tally SHEET --out DIR` | Reduces each sample to `DIR/<sample_id>.parquet` plus a `.json` record of inputs and settings. Samples with an up-to-date tally are skipped, so it is safe to re-run. |
 | `merge SHEET --tallies DIR --out DIR` | Combines all tallies. Stops and lists any sample without a complete tally, unless you pass `--allow-missing`. |
