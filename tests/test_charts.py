@@ -1,0 +1,53 @@
+"""charts: the layout helpers that adapt to the data (log tick density, point labels, heatmap colour cap).
+These are the parts that broke on 300 real samples, where the fixtures' small ranges looked fine."""
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import polars as pl  # noqa: E402
+
+from eukscape import charts  # noqa: E402
+
+
+def _log_ticks(lo: float, hi: float, width: float) -> list[float]:
+    """Labelled x ticks of a log axis from lo to hi drawn width inches wide."""
+    fig, ax = plt.subplots(figsize=(width, 3))
+    ax.set_xscale("log")
+    ax.set_xlim(lo, hi)
+    charts._plain_log(ax, "x")
+    ticks = [t for t in ax.xaxis.get_major_locator()() if lo <= t <= hi]
+    plt.close(fig)
+    return ticks
+
+
+def test_log_ticks_thin_out_over_many_decades():
+    # Five decades in a 3-inch panel: 1, 2, 3, 5 per decade would overlap ("0.0050.01"), so only powers of ten.
+    assert _log_ticks(0.005, 60, 3.4) == [0.01, 0.1, 1, 10]
+    # One decade across a wide axis keeps the dense steps.
+    assert 2 in _log_ticks(1, 10, 8) and 5 in _log_ticks(1, 10, 8)
+
+
+def test_point_labels_stay_inside_and_apart():
+    fig, ax = plt.subplots(figsize=(3.3, 2.8))
+    ax.set_xlim(-3, 105)
+    ax.set_ylim(0.1, 10)
+    ax.set_yscale("log")
+    # The first point sits at the left edge, the next two almost on top of each other.
+    charts._label_points(ax, [("K01654 neuB", 1, 3), ("K01869 leuS", 30, 2.6), ("K02313 dnaA", 32, 2.7)])
+    renderer = fig.canvas.get_renderer()
+    frame = ax.get_window_extent(renderer)
+    boxes = [t.get_window_extent(renderer) for t in ax.texts]
+    assert ax.texts[0].get_text() == "K01654 neuB" and len(boxes) >= 2
+    assert all(frame.x0 <= b.x0 and b.x1 <= frame.x1 for b in boxes)
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1:])
+    plt.close(fig)
+
+
+def test_sample_heatmap_caps_extreme_cells(tmp_path):
+    samples = [f"S{i}" for i in range(200)]
+    rows = [(s, "K1", 1.0 + i % 10) for i, s in enumerate(samples)] + [("S0", "K1", 500.0)]
+    rates = pl.DataFrame(rows[1:], schema=["sample_id", "feature", "rate"], orient="row")
+    paths = charts.sample_heatmap(rates, samples, {s: "all" for s in samples}, ["K1"], {}, ["all"],
+                                  {"all": "#2a78d6"}, "t", "s", tmp_path / "h", ("svg",))
+    assert paths and "capped at" in paths[0].read_text()

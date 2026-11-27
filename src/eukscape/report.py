@@ -212,13 +212,16 @@ def _grouping(long, samples, group_by, out: Path, ko_names, bins, top, min_prote
                                       "per 1,000 proteins", out / name, formats), f"Top {KIND_TITLES[kind]}")
         if sample_level and samples.height <= charts.GROUPS_ONLY_ABOVE_SAMPLES:
             eligible, rates = stats.sample_rates(grouped, kind, top_by_rate)
+            # Same rule as the rate spread: below --min-proteins one protein moves a sample's rate by 10 or more.
+            eligible = eligible.filter(pl.col("proteins") >= min_proteins)
             rank = {g: i for i, g in enumerate(order)}
             ordered = sorted(eligible.iter_rows(), key=lambda r: (rank[r[1]], -r[2], r[0]))
             chart(charts.sample_heatmap(rates, [r[0] for r in ordered], {r[0]: r[1] for r in ordered},
                                         top_by_rate, labels, [g for g in order if g in set(eligible["group"])],
                                         colors, f"{KIND_TITLES[kind]} per sample",
-                                        f"Proteins per 1,000 in each sample, top {len(top_by_rate)} features, "
-                                        f"{where}", out / f"heatmap_{kind}", formats),
+                                        f"Proteins per 1,000 in each sample with at least {min_proteins:,} proteins, "
+                                        f"top {len(top_by_rate)} features, {where}", out / f"heatmap_{kind}",
+                                        formats),
                   f"{KIND_TITLES[kind]} per sample")
         # Prevalence is only informative across several samples: with one or two, every feature sits at 50-100 %.
         counts = dict(table.select("group", "samples_with_input").unique().iter_rows())

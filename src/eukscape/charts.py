@@ -17,6 +17,7 @@ MAX_GROUPS = 8
 GROUPED_BARS_MAX = 4
 SAMPLE_LABELS_MAX = 60
 GROUPS_ONLY_ABOVE_SAMPLES = 2000
+HEATMAP_CAP_QUANTILE = 0.99
 COVERAGE = [("pct_eggnog", "eggNOG hit"), ("pct_cog", "COG category"), ("pct_ko", "KEGG KO"),
             ("pct_cazy", "CAZyme (dbCAN)")]
 AXIS = {"fontsize": 8.5, "color": style.INK_SECONDARY}
@@ -44,26 +45,46 @@ def _swatches(groups: list[str], colors: dict[str, str]) -> list[Patch]:
     return [Patch(facecolor=colors[g], label=short(g, 30)) for g in groups]
 
 
+# Log-axis tick steps, densest first, and the smallest gap (in decades) between neighbouring ticks of each.
+LOG_SUBS = [((1, 2, 3, 5), math.log10(1.5)), ((1, 3), math.log10(3)), ((1,), 1.0)]
+# Room a tick label needs along its axis, in inches: x labels are side by side ("0.005"), y labels stacked.
+LOG_LABEL_ROOM = {"x": 0.42, "y": 0.18}
+
+
 def _plain_log(ax, axes: str = "xy") -> None:
-    """Log axes ticked at 1, 2, 3, 5 x 10^n with plain numbers (3,000 rather than 3 x 10^3), no minor labels."""
+    """Log axes with plain numbers (3,000 rather than 3 x 10^3), ticked as densely as the axis length allows.
+    Call once the limits are final: the tick steps depend on how many decades each inch holds."""
     plain = FuncFormatter(lambda v, _: f"{v:,.0f}" if v >= 1 else f"{v:g}")
+    box = ax.get_position()
+    fig_w, fig_h = ax.figure.get_size_inches()
     for name in axes:
         axis = ax.xaxis if name == "x" else ax.yaxis
-        axis.set_major_locator(LogLocator(base=10, subs=(1, 2, 3, 5)))
+        lo, hi = ax.get_xlim() if name == "x" else ax.get_ylim()
+        inches = box.width * fig_w if name == "x" else box.height * fig_h
+        per_decade = inches / max(math.log10(hi / max(lo, 1e-12)), 1e-9)
+        # 1, 2, 3, 5 over a short range; over five decades their labels would run together.
+        subs = next((s for s, gap in LOG_SUBS if gap * per_decade >= LOG_LABEL_ROOM[name]), LOG_SUBS[-1][0])
+        axis.set_major_locator(LogLocator(base=10, subs=subs))
         axis.set_major_formatter(plain)
         axis.set_minor_formatter(NullFormatter())
 
 
-def _label_points(ax, points: list[tuple[str, float, float]], log_y: bool = True) -> None:
-    """Name points from the first, skipping any whose label would sit on one already placed."""
+def _label_points(ax, points: list[tuple[str, float, float]]) -> None:
+    """Name points from the first, left of the point or right of it where the left runs out of the axes; a label
+    that would overlap one already placed is skipped. Call once limits and subplot positions are final."""
+    renderer = ax.figure.canvas.get_renderer()
+    frame = ax.get_window_extent(renderer)
     placed = []
     for label, x, y in points:
-        level = math.log10(y) if log_y else y
-        if any(abs(x - px) < 25 and abs(level - py) < 0.07 for px, py in placed):
-            continue
-        ax.annotate(label, (x, y), xytext=(-5, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=6.5, color=style.INK_SECONDARY)
-        placed.append((x, level))
+        for offset, align in ((-5, "right"), (5, "left")):
+            text = ax.annotate(label, (x, y), xytext=(offset, 0), textcoords="offset points", ha=align,
+                               va="center", fontsize=6.5, color=style.INK_SECONDARY)
+            box = text.get_window_extent(renderer).padded(1.5)
+            inside = frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
+            if inside and not any(box.overlaps(other) for other in placed):
+                placed.append(box)
+                break
+            text.remove()
 ## === END: Layout rules === ##
 
 
@@ -176,7 +197,12 @@ def sample_heatmap(rates: pl.DataFrame, samples: list[str], sample_group: dict[s
     height = top + 0.2 + bottom + 0.22 * len(features)
     fig, ax = style.figure(left + plot_w + 1.4, height, title, subtitle, left=left, right=1.4, top=top + 0.2,
                            bottom=bottom)
-    image = ax.imshow(matrix, aspect="auto", cmap=style.sequential(), vmin=0, interpolation="nearest")
+    # A few extreme cells (a small sample where one protein is a large share) would turn the rest pale: the scale
+    # stops at the 99th percentile of the nonzero cells and the colour bar marks the cap.
+    nonzero = sorted(v for row in matrix for v in row if v > 0)
+    cap = nonzero[min(len(nonzero) - 1, int(HEATMAP_CAP_QUANTILE * len(nonzero)))] if nonzero else 1.0
+    capped = bool(nonzero) and nonzero[-1] > cap
+    image = ax.imshow(matrix, aspect="auto", cmap=style.sequential(), vmin=0, vmax=cap, interpolation="nearest")
     ax.set_yticks(range(len(features)), names)
     if show_ids:
         ax.set_xticks(range(len(samples)), samples, rotation=90, fontsize=6.5)
@@ -184,8 +210,8 @@ def sample_heatmap(rates: pl.DataFrame, samples: list[str], sample_group: dict[s
         ax.set_xticks([])
         ax.set_xlabel(f"{len(samples):,} samples, ordered by group", **AXIS)
     style.tidy(ax, "")
-    bar = fig.colorbar(image, ax=ax, fraction=0.03, pad=0.02)
-    bar.set_label("proteins per 1,000", **AXIS)
+    bar = fig.colorbar(image, ax=ax, fraction=0.03, pad=0.02, extend="max" if capped else "neither")
+    bar.set_label(f"proteins per 1,000 (capped at {cap:,.3g})" if capped else "proteins per 1,000", **AXIS)
     bar.outline.set_visible(False)
     bar.ax.tick_params(labelsize=7.5, colors=style.INK_MUTED, labelcolor=style.INK_SECONDARY)
     # Group strip: one cell per sample in its group colour, directly above the matrix (placed after the colour
@@ -217,12 +243,8 @@ def prevalence_abundance(table: pl.DataFrame, groups: list[str], colors: dict[st
         part = table.filter(pl.col("group") == group)
         ax.scatter(part["prevalence_pct"], part["per_1000"], s=16, color=colors[group], alpha=0.75,
                    edgecolors=style.BACKGROUND, linewidths=0.6)
-        top = part.sort(["per_1000", "feature"], descending=[True, False]).head(n_labels)
-        _label_points(ax, [(short(labels.get(f, f), 22), x, y) for f, x, y in
-                           top.select("feature", "prevalence_pct", "per_1000").iter_rows()])
         ax.set_title(short(group, 34), loc="left", fontsize=9, color=style.INK_PRIMARY)
         ax.set_yscale("log")
-        _plain_log(ax, "y")
         ax.set_xlim(-3, 105)
         style.tidy(ax, "both")
     for ax in flat[len(groups):]:
@@ -232,6 +254,12 @@ def prevalence_abundance(table: pl.DataFrame, groups: list[str], colors: dict[st
     for ax in axes[:, 0]:
         ax.set_ylabel("per 1,000 proteins (log)", **AXIS)
     fig.subplots_adjust(hspace=0.35, wspace=0.08)
+    # Ticks and labels need the final shared limits and panel positions, so they come after every panel is drawn.
+    for ax, group in zip(flat, groups):
+        _plain_log(ax, "y")
+        top = table.filter(pl.col("group") == group).sort(["per_1000", "feature"], descending=[True, False])
+        _label_points(ax, [(short(labels.get(f, f), 22), x, y) for f, x, y in
+                           top.head(n_labels).select("feature", "prevalence_pct", "per_1000").iter_rows()])
     return style.save(fig, out_base, formats)
 ## === END: Samples === ##
 
@@ -297,7 +325,6 @@ def yield_scatter(points: pl.DataFrame, groups: list[str], colors: dict[str, str
         ax.plot([lo, hi], [per_mb * lo, per_mb * hi], color=style.INK_MUTED, linewidth=1)
         ax.set_xscale("log")
         ax.set_yscale("log")
-        _plain_log(ax)
         if panel is not None:
             ax.set_title(short(panel, 34), loc="left", fontsize=9, color=style.INK_PRIMARY)
         style.tidy(ax, "both")
@@ -313,5 +340,7 @@ def yield_scatter(points: pl.DataFrame, groups: list[str], colors: dict[str, str
     if len(panels) == 1 and len(groups) > 1:
         flat[0].legend(fontsize=7.5, frameon=False, labelcolor=style.INK_SECONDARY, loc="upper left")
     fig.subplots_adjust(hspace=0.35, wspace=0.08)
+    for ax in flat[:len(panels)]:
+        _plain_log(ax)
     return style.save(fig, out_base, formats)
 ## === END: Distributions and yield === ##
