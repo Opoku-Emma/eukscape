@@ -18,7 +18,8 @@ It does not make per-sample reports, and it does not do taxonomy. Groups come fr
 with any classifier or none.
 
 > **Status:** pre-release (0.1.0.dev). All commands work and have been tested on real MetaEuk 7, eggNOG-mapper
-> 2.1.12 and run_dbcan 5.2.9 output. Command names and output columns may still change before 0.1.0.
+> 2.1.12 and run_dbcan 5.2.9 output from 300 samples. Command names and output columns may still change before
+> 0.1.0.
 
 ## Contents
 
@@ -33,6 +34,7 @@ with any classifier or none.
 - [Outputs](#outputs)
 - [How the numbers are computed](#how-the-numbers-are-computed)
 - [Supported tool versions](#supported-tool-versions)
+- [Performance](#performance)
 - [Citing](#citing)
 
 ## Why
@@ -54,9 +56,17 @@ Memory is bounded by the largest single sample, not by the size of the dataset.
 
 Requires Python ≥ 3.10. The runtime dependencies are only `polars` and `matplotlib`.
 
-From a clone of this repository:
+From GitHub:
 
 ```bash
+pip install git+https://github.com/Opoku-Emma/eukscape.git
+```
+
+or from a clone:
+
+```bash
+git clone https://github.com/Opoku-Emma/eukscape.git
+cd eukscape
 pip install .
 ```
 
@@ -79,8 +89,9 @@ eukscape validate samples.tsv                 # check every file and the formats
 eukscape run samples.tsv --out results/ --jobs 8 --group-by site
 ```
 
-`sheet` finds each sample's files and writes the sample sheet (see [The sample sheet](#the-sample-sheet)). `run` does `tally`, `merge` and `report` on one machine. Open `results/report/report.html` to see every chart and
-table in one page.
+`sheet` finds each sample's files and writes the sample sheet (see [The sample sheet](#the-sample-sheet)). `run`
+does `tally`, `merge` and `report` on one machine. Open `results/report/report.html` to see every chart and table in
+one page.
 
 For large datasets, run the steps separately (see [Running on a cluster](#running-on-a-cluster)):
 
@@ -146,7 +157,8 @@ How files are matched to samples:
   sample whose ID starts its name, followed by `.`, `_` or `-`. `S1` never picks up `S10`'s files.
 - Which tool a file is for comes from its name (`.fas`/`.fasta`/`.fa`/`.faa`, `.emapper.annotations`,
   `overview.tsv`/`overview.txt`) and is then confirmed from its first lines: MetaEuk's `*.codon.fas` and contig
-  files are not taken as proteins, and `.emapper.hits` or `.seed_orthologs` are ignored.
+  files are not taken as proteins, run_dbcan's copy of its input (`uniInput.faa`) is skipped, and `.emapper.hits`
+  or `.seed_orthologs` are ignored.
 - Folders ending in `.inprogress` or containing `.failed_` are skipped.
 - A sample with no eggNOG, dbCAN or contigs file gets a blank cell ("not run"). A sample with no MetaEuk FASTA is an
   error.
@@ -239,6 +251,7 @@ Changing the bins means re-tallying, because `merge` refuses tallies made with d
 block per array task. [examples/slurm_tally.sh](examples/slurm_tally.sh) does this for Slurm:
 
 ```bash
+eukscape sheet metadata.tsv --out samples.tsv --metaeuk runs/ --eggnog runs/ --dbcan runs/   # once, seconds
 mkdir -p logs
 jid=$(sbatch --parsable --array=1-100%20 examples/slurm_tally.sh samples.tsv tallies/)
 sbatch --dependency=afterok:$jid --mem=16G --time=01:00:00 --output=logs/merge_%j.out \
@@ -297,7 +310,11 @@ Charts adapt to the size of the study:
 
 - With more than 8 groups, the 7 largest are drawn and the rest pooled as "other". The tables keep every group.
 - Prevalence charts are drawn only for groups with at least 5 samples.
-- Sample heatmaps stop labelling samples above 60, and are skipped above 2,000 samples.
+- Sample heatmaps show only samples with at least `--min-proteins` proteins: in a sample of 20 proteins, one protein
+  is 50 per 1,000. Their colour scale stops at the 99th percentile so a few extreme cells don't wash out the rest
+  (the colour bar names the cap). Sample names are labelled up to 60 samples, and the heatmaps are skipped above
+  2,000 samples.
+- Log axes space their tick labels to fit the panel, and point labels stay inside the panel without overlapping.
 - COG charts leave out category S (function unknown), which would flatten the axis, and give its share in a note.
 
 Colours come from a fixed palette checked for colour-vision deficiency, and a group keeps the same colour in every
@@ -331,6 +348,21 @@ Formats are detected from the header line; `eukscape validate` prints what it fo
 
 If your files are in a layout that isn't recognised, EukScape stops with a message saying what it expected.
 Please open an issue with the first few lines of the file.
+
+## Performance
+
+Measured on 300 real samples (740,567 predicted proteins; MetaEuk, eggNOG-mapper and run_dbcan output for each):
+
+| step | time | peak memory |
+|---|---|---|
+| `sheet` | 1 s | |
+| `validate` | 0.5 s | 110 MB |
+| `tally` | about 1 min per 75 samples, one core | 220 MB |
+| `merge` | 5 s | 490 MB |
+| `report` (3 groupings, SVG, PDF and PNG) | 10 s | 435 MB |
+
+Tallies took 4.4 MB on disk and the merged tables 12 MB. Tally memory depends on the largest sample, not on how many
+samples there are. Gene prediction and annotation take far longer than EukScape itself.
 
 ## Citing
 
