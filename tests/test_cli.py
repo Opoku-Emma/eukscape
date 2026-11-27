@@ -15,7 +15,9 @@ def test_tally_merge_report(one_sample, tmp_path):
     assert main(["tally", str(sheet), "--out", str(tmp_path / "t"), "--shard", "1/1"]) == 0
     assert main(["merge", str(sheet), "--tallies", str(tmp_path / "t"), "--out", str(tmp_path / "m")]) == 0
     assert (tmp_path / "m" / "matrix_ko.tsv").is_file()
-    assert main(["report", str(tmp_path / "m"), "--out", str(tmp_path / "r")]) == 2
+    assert main(["report", str(tmp_path / "m"), "--out", str(tmp_path / "r"), "--group-by", "basin",
+                 "--min-proteins", "1", "--format", "svg"]) == 0
+    assert (tmp_path / "r" / "report.html").is_file()
 
 
 def test_input_error_exit(tmp_path, capsys):

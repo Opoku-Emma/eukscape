@@ -7,8 +7,8 @@ COG profiles, KEGG orthologs and CAZyme families. Each can be split by any sampl
 
 It does not parse taxonomy. Group proteins by anything (taxon, a quality verdict) through a `protein_id → group` table.
 
-> Status: pre-release scaffold. `validate`, `tally` and `merge` are written; `report` (statistics and charts) is
-> not.
+> Status: pre-release. All commands work and have been tested on real MetaEuk 7, eggNOG-mapper 2.1 and run_dbcan 5
+> output.
 
 ## Workflow
 

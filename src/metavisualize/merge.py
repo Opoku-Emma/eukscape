@@ -93,7 +93,9 @@ def sample_summary(long: pl.DataFrame, samples: list[Sample]) -> pl.DataFrame:
     )
     meta_columns = metadata_columns(samples)
     meta = pl.DataFrame({"_order": range(len(samples)), "sample_id": [s.sample_id for s in samples],
-                         **{c: [s.metadata[c] for s in samples] for c in meta_columns}})
+                         # Blank cells become null, so they are written empty rather than as "".
+                         **{c: pl.Series(c, [s.metadata[c] or None for s in samples], dtype=pl.String)
+                            for c in meta_columns}})
     return (meta.join(stats.select("sample_id", *SUMMARY_COLUMNS), on="sample_id", how="inner")
             .sort("_order").drop("_order"))
 

@@ -1,5 +1,5 @@
-"""One figure style for every chart: matplotlib settings, colour tokens, an 8-slot group palette and SVG + PDF saving.
-Colours are generic; groups take the 8 categorical slots in order."""
+"""One figure style for every chart: matplotlib settings, colour tokens, group / ordinal / sequential palettes and
+SVG + PDF saving. Palette: the dataviz skill's validated reference instance (light mode; these are print figures)."""
 
 from pathlib import Path
 
@@ -7,6 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 ## === START: Matplotlib settings === ##
 # TrueType fonts keep PDF labels copyable; SVG text stays text.
@@ -24,56 +25,76 @@ INK_PRIMARY = "#0b0b0b"
 INK_SECONDARY = "#52514e"
 INK_MUTED = "#898781"
 GRID_COLOR = "#e1e0d9"
-# Categorical slots in fixed order (validated for colour-vision separation in the source project).
-CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6250d6", "#008300", "#e34948"]
+BASELINE_COLOR = "#c3c2b7"
+# Categorical slots in the validated order: the order is the colour-vision safety mechanism, never reorder or cycle.
+CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+# Only the first three slots stay distinct for every pair, which scatter plots need (all points can neighbour).
+SCATTER_MAX = 3
 OTHER_COLOR = "#a9a7a0"
-# One neutral hue, light to dark, for ordered classes (length and exon bins).
-NEUTRAL_RAMP = ["#e4e3de", "#c9c7bf", "#a9a7a0", "#898781", "#6b6964", "#4a4945"]
-SINGLE_SERIES_COLOR = CATEGORICAL[0]
+BACKGROUND_POINTS = "#e1e0d9"
+# Blue, light to dark: the full range for heatmaps; from step 250 on for ordinal classes (2:1 against white).
+BLUE_RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf",
+             "#1c5cab", "#184f95", "#104281", "#0d366b"]
+ORDINAL_START = 3
+# Fills on which a label reads better in near-black than white (light steps and yellow).
+DARK_LABEL_FILLS = {"#eda100", *BLUE_RAMP[:6]}
 
 
-def group_colors(groups: list[str], other: str = "other") -> dict[str, str]:
-    """Colour per group in the given order; "other" is grey. Callers pool groups beyond the palette first."""
-    colors, slots = {}, iter(CATEGORICAL)
-    for group in groups:
-        colors[group] = OTHER_COLOR if group == other else next(slots, OTHER_COLOR)
-    return colors
+def group_colors(groups: list[str], neutral: tuple[str, ...] = ("other", "(no value)", "(none)")) -> dict[str, str]:
+    """Colour per group in slot order; neutral groups grey. More than 8 named groups must be pooled first."""
+    named = [g for g in groups if g not in neutral]
+    if len(named) > len(CATEGORICAL):
+        raise ValueError(f"{len(named)} groups; pool the smallest into 'other' first")
+    slots = dict(zip(named, CATEGORICAL))
+    return {g: slots.get(g, OTHER_COLOR) for g in groups}
 
 
-def ramp(n: int) -> list[str]:
-    """n ordered shades from NEUTRAL_RAMP, light to dark (n <= 6)."""
-    if n > len(NEUTRAL_RAMP):
-        raise ValueError(f"at most {len(NEUTRAL_RAMP)} ordered classes")
-    step = (len(NEUTRAL_RAMP) - 1) / max(1, n - 1)
-    return [NEUTRAL_RAMP[round(i * step)] for i in range(n)]
+def ordinal(n: int) -> list[str]:
+    """n ordered blue shades for ordered classes (bins), light to dark."""
+    steps = BLUE_RAMP[ORDINAL_START:]
+    if n > len(steps):
+        raise ValueError(f"at most {len(steps)} ordered classes")
+    if n == 1:
+        return [steps[len(steps) // 2]]
+    return [steps[round(i * (len(steps) - 1) / (n - 1))] for i in range(n)]
+
+
+def sequential():
+    """Colormap for magnitudes (heatmaps): one hue, near-white to dark blue."""
+    return LinearSegmentedColormap.from_list("metavisualize_blue", BLUE_RAMP)
+
+
+def label_ink(fill: str) -> str:
+    """Ink for a label printed inside a fill."""
+    return INK_PRIMARY if fill in DARK_LABEL_FILLS else "white"
 ## === END: Colour tokens === ##
 
 
 ## === START: Figure helpers === ##
-def header(fig, title: str, subtitle: str, top: float = 0.95) -> None:
-    """Bold title and a one-line grey subtitle, left-aligned."""
-    fig.text(0.02, top, title, fontsize=14, fontweight="bold", color=INK_PRIMARY, va="bottom")
-    fig.text(0.02, top - 0.012, subtitle, fontsize=9.5, color=INK_SECONDARY, va="top")
-
-
-def single_chart(size, title: str, subtitle: str, **margins):
-    """(fig, ax) for a one-chart file: the shared header, then one axes placed by subplots_adjust margins."""
-    fig, ax = plt.subplots(figsize=size)
-    header(fig, title, subtitle, top=0.93)
-    fig.subplots_adjust(**margins)
-    return fig, ax
+def figure(width: float, height: float, title: str, subtitle: str, left: float = 0.8, right: float = 0.3,
+           top: float = 0.95, bottom: float = 0.6, **subplots):
+    """(fig, axes) with margins in inches, under a bold title and one grey subtitle line, left-aligned."""
+    fig, axes = plt.subplots(figsize=(width, height), **subplots)
+    fig.text(0.12 / width, 1 - 0.32 / height, title, fontsize=13, fontweight="bold", color=INK_PRIMARY,
+             va="bottom")
+    fig.text(0.12 / width, 1 - 0.4 / height, subtitle, fontsize=9, color=INK_SECONDARY, va="top")
+    fig.subplots_adjust(left=left / width, right=1 - right / width, top=1 - top / height, bottom=bottom / height)
+    return fig, axes
 
 
 def tidy(ax, grid_axis: str = "x") -> None:
-    """Recessive axes: no top/right spines, light grid on the value axis, muted ticks."""
+    """Recessive axes: no top/right spines, solid hairline grid on the value axis, muted ticks."""
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
-        ax.spines[side].set_color(GRID_COLOR)
+        ax.spines[side].set_color(BASELINE_COLOR)
+        ax.spines[side].set_linewidth(0.8)
     if grid_axis:
         ax.grid(axis=grid_axis, color=GRID_COLOR, linewidth=0.6)
         ax.set_axisbelow(True)
-    ax.tick_params(colors=INK_MUTED, labelcolor=INK_SECONDARY, labelsize=8.5, length=3)
+    ax.tick_params(which="both", colors=INK_MUTED, labelcolor=INK_SECONDARY, labelsize=8)
+    ax.tick_params(which="major", length=3)
+    ax.tick_params(which="minor", length=1.5)
 
 
 def save(fig, out_base: Path, formats: tuple[str, ...] = FIGURE_FORMATS) -> list[Path]:

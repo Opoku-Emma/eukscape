@@ -96,11 +96,9 @@ def cmd_merge(args) -> int:
 
 def cmd_report(args) -> int:
     """Statistics, charts and the report."""
-    try:
-        build_report(args.merged, args.out, args.group_by, args.top, args.min_proteins, tuple(args.format.split(",")))
-    except NotImplementedError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+    paths = build_report(args.merged, args.out, args.group_by, args.top, args.min_proteins,
+                         tuple(args.format.split(",")))
+    print("Report: " + ", ".join(str(p) for p in paths))
     return 0
 
 

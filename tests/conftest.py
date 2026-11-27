@@ -87,6 +87,47 @@ def write_sheet(path: Path, rows: list[dict[str, str]]) -> Path:
     lines = ["\t".join(columns)] + ["\t".join(str(row.get(c, "")) for c in columns) for row in rows]
     path.write_text("\n".join(lines) + "\n")
     return path
+
+
+def write_synthetic_merged(root: Path, n_samples: int = 200, n_groups: int = 10) -> Path:
+    """A merge directory of random but plausible tallies, for layout tests with many samples and groups."""
+    import json
+    import random
+
+    import polars as pl
+
+    from metavisualize.tally import ALL, SCHEMA
+
+    rng = random.Random(1)
+    rows, sheet = [], []
+    for i in range(n_samples):
+        sid, proteins = f"S{i:03d}", rng.randint(200, 5000)
+        stats = {"proteins": proteins, "with_eggnog": proteins * 7 // 10, "with_cog": proteins * 6 // 10,
+                 "with_ko": proteins * 3 // 10, "with_cazy": proteins // 50, "length_sum": proteins * 300,
+                 "length_min": 30, "length_max": 3000, "exons_counted": proteins, "exons_sum": proteins * 13 // 10,
+                 "exons_min": 1, "exons_max": 12, "input_bp": proteins * 2500}
+        rows += [(sid, ALL, "stat", f, v) for f, v in stats.items()]
+        features = [("cog", c, rng.randint(0, proteins // 20)) for c in "JKLSCEGO"]
+        features += [("ko", f"K{k:05d}", rng.randint(0, 6) * (k % 3 > 0)) for k in range(60)]
+        features += [("cazy_family", f"{'GH' if k < 20 else 'GT'}{k}", rng.randint(0, 3)) for k in range(40)]
+        features += [("cazy_class", c, rng.randint(1, 20)) for c in ("GH", "GT", "CBM")]
+        quarter = proteins // 4
+        for kind, labels in (("length_bin", ["<100", "100-299", "300-999", ">=1000"]),
+                             ("exon_bin", ["1", "2-3", "4-9", ">=10"])):
+            features += [(kind, label, quarter) for label in labels[:3]] + [(kind, labels[3], proteins - 3 * quarter)]
+        rows += [(sid, ALL, kind, f, v) for kind, f, v in features if v > 0]
+        sheet.append({"sample_id": sid, "basin": f"basin_{i % n_groups}", "proteins": proteins,
+                      "input_bp": proteins * 2500})
+    root.mkdir(parents=True, exist_ok=True)
+    pl.DataFrame(rows, schema=SCHEMA, orient="row").write_parquet(root / "tally_long.parquet")
+    pl.DataFrame(sheet).write_csv(root / "samples.tsv", separator="\t")
+    pl.DataFrame({"ko": [f"K{k:05d}" for k in range(60)], "name": [f"gene{k}" for k in range(60)],
+                  "proteins_with_name": [1] * 60}).write_csv(root / "ko_names.tsv", separator="\t")
+    (root / "merge_info.json").write_text(json.dumps({
+        "samples_merged": n_samples, "proteins": sum(s["proteins"] for s in sheet), "missing": [],
+        "formats": {"eggnog 2.1": n_samples, "dbcan 5": n_samples},
+        "config": {"length_edges": [100, 300, 1000], "exon_edges": [2, 4, 10], "dbcan_min_tools": 2}}))
+    return root
 ## === END: Writers === ##
 
 
@@ -98,4 +139,27 @@ def one_sample(tmp_path):
     sheet = write_sheet(tmp_path / "samples.tsv", [{"sample_id": "S1", **{k: str(v) for k, v in files.items()},
                                                     "input_bp": "2000000", "basin": "Atlantic"}])
     return sheet, files
+
+
+@pytest.fixture
+def merged_groups(tmp_path):
+    """Merge directory: S1 (all inputs, Atlantic, protein groups P1-P2 Fungi, P3 Other, P4 none) and S_2 (FASTA
+    only, Pacific, no input size)."""
+    from metavisualize.merge import run_merge
+    from metavisualize.sheet import read_sheet
+    from metavisualize.tally import TallyConfig, run_tally
+
+    s1 = write_sample(tmp_path, "S1", ["P1", "P2", "P3", "P4"])
+    s2 = write_sample(tmp_path, "S_2", ["P1", "P2"])
+    groups = tmp_path / "groups.tsv"
+    groups.write_text("protein_id\tgroup\n" + "".join(f"{header(t)}\t{g}\n" for t, g in
+                                                       (("P1", "Fungi"), ("P2", "Fungi"), ("P3", "Other"))))
+    sheet = write_sheet(tmp_path / "s.tsv", [
+        {"sample_id": "S1", **{k: str(v) for k, v in s1.items()}, "protein_groups": str(groups),
+         "input_bp": "2000000", "basin": "Atlantic"},
+        {"sample_id": "S_2", "metaeuk_fasta": str(s2["metaeuk_fasta"]), "basin": "Pacific"}])
+    samples = read_sheet(sheet)
+    run_tally(samples, tmp_path / "tallies", TallyConfig())
+    run_merge(samples, tmp_path / "tallies", tmp_path / "merged")
+    return tmp_path / "merged"
 ## === END: Fixtures === ##
