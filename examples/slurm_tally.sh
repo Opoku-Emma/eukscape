@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tally a large sample sheet as a Slurm array: each task takes one contiguous block of rows; a resubmission
 # skips samples whose tally is complete and current. Usage: see "Submit" below.
-#SBATCH --job-name=mv_tally
+#SBATCH --job-name=eukscape_tally
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=8G
 #SBATCH --time=04:00:00

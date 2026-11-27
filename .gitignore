@@ -12,3 +12,4 @@ scratch/
 logs/
 *.out
 *.err
+docs/_build/

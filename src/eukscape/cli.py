@@ -165,7 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("sheet", help="build the sample sheet by finding each sample's files")
     p.add_argument("metadata", type=Path, help="TSV with a sample_id column and any metadata columns")
     p.add_argument("--out", type=Path, required=True, help="sample sheet to write")
-    for option, what in (("metaeuk", "MetaEuk protein FASTA"), ("eggnog", "*.emapper.annotations"),
+    for option, what in (("metaeuk", "MetaEuk protein FASTA"), ("eggnog", "eggNOG-mapper .emapper.annotations file"),
                          ("dbcan", "run_dbcan overview.tsv / overview.txt"), ("contigs", "contig FASTA")):
         p.add_argument(f"--{option}", type=Path, metavar="DIR", help=f"folder searched for each sample's {what}")
         p.add_argument(f"--{option}-pattern", metavar="TEMPLATE",

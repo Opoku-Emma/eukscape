@@ -1,0 +1,68 @@
+# Installation
+
+EukScape needs Python 3.10 or later. Its only runtime dependencies are [polars](https://pola.rs) and
+[matplotlib](https://matplotlib.org); both are installed automatically.
+
+## From GitHub
+
+```bash
+pip install git+https://github.com/Opoku-Emma/eukscape.git
+```
+
+or from a clone:
+
+```bash
+git clone https://github.com/Opoku-Emma/eukscape.git
+cd eukscape
+pip install .
+```
+
+Check that it works:
+
+```bash
+eukscape --version
+eukscape --help
+```
+
+PyPI (`pip install eukscape`) and bioconda (`conda install -c bioconda eukscape`) packages are planned for the
+first release.
+
+## In a virtual environment
+
+On a shared server or cluster, install into your own environment rather than the system Python:
+
+```bash
+python -m venv ~/envs/eukscape
+source ~/envs/eukscape/bin/activate
+pip install git+https://github.com/Opoku-Emma/eukscape.git
+```
+
+A conda or mamba environment works the same way:
+
+```bash
+mamba create -n eukscape python=3.12
+mamba activate eukscape
+pip install git+https://github.com/Opoku-Emma/eukscape.git
+```
+
+On a cluster, install from a login node (it only downloads packages) and run EukScape itself in jobs. See
+{doc}`guide/cluster`.
+
+## What EukScape does not install
+
+EukScape summarises the output of MetaEuk, eggNOG-mapper and run_dbcan; it does not run them. Install those tools
+(and their databases) separately, following their own documentation. See {doc}`guide/inputs` for how to run them so
+that EukScape can read their output.
+
+## For development
+
+The repository uses [pixi](https://pixi.sh) for a reproducible development environment:
+
+```bash
+git clone https://github.com/Opoku-Emma/eukscape.git
+cd eukscape
+pixi install          # Python, polars, matplotlib, pytest, ruff
+pixi run test         # the test suite
+pixi run lint         # ruff
+pixi run docs         # build this documentation into docs/_build/html
+```
