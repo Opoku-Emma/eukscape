@@ -8,10 +8,10 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize import __version__, charts, stats, style
-from metavisualize.errors import InputError
-from metavisualize.parsers.features import CAZY_CLASSES, COG_NAMES
-from metavisualize.tally import bin_labels
+from eukscape import __version__, charts, stats, style
+from eukscape.errors import InputError
+from eukscape.parsers.features import CAZY_CLASSES, COG_NAMES
+from eukscape.tally import bin_labels
 
 ## === START: Settings === ##
 FORMATS = ("svg", "pdf", "png")
@@ -313,7 +313,7 @@ def write_html(path: Path, blocks: list[tuple]) -> None:
             parts.append(f"<figure>{body}<figcaption>{html.escape(block[2])}</figcaption></figure>")
     path.write_text("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
                     "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-                    f"<title>metavisualize report</title><style>{CSS}</style></head><body>"
+                    f"<title>eukscape report</title><style>{CSS}</style></head><body>"
                     + "\n".join(parts) + "</body></html>\n")
 
 
@@ -332,8 +332,8 @@ def build_report(merged_dir: Path, out_dir: Path, group_by: list[str], top: int,
         if ko_path.is_file() else {}
     missing = len(info.get("missing", []))
     blocks = [
-        ("h1", "metavisualize report"),
-        ("p", f"Generated {datetime.date.today().isoformat()} by metavisualize {__version__} from {merged_dir}."),
+        ("h1", "eukscape report"),
+        ("p", f"Generated {datetime.date.today().isoformat()} by eukscape {__version__} from {merged_dir}."),
         ("p", f"{info['samples_merged']:,} samples" + (f" ({missing:,} in the sheet had no tally)" if missing
                                                      else "") + f", {info['proteins']:,} predicted proteins. "
          "Inputs detected: " + ", ".join(f"{k} ({v:,} samples)" for k, v in sorted(info["formats"].items())) + "."),

@@ -10,11 +10,11 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize import __version__
-from metavisualize.errors import InputError
-from metavisualize.parsers import dbcan, eggnog, metaeuk
-from metavisualize.parsers.features import NONE_VALUES, cazy_class, cog_letters, kos
-from metavisualize.sheet import Sample
+from eukscape import __version__
+from eukscape.errors import InputError
+from eukscape.parsers import dbcan, eggnog, metaeuk
+from eukscape.parsers.features import NONE_VALUES, cazy_class, cog_letters, kos
+from eukscape.sheet import Sample
 
 ## === START: Schema and settings === ##
 ALL = "(all)"
@@ -151,7 +151,7 @@ def _stats(proteins: pl.DataFrame, flags: list[str], grouped: bool) -> pl.DataFr
 def tally_sample(sample: Sample, config: TallyConfig, groups_path: Path | None = None) -> tuple[pl.DataFrame, dict]:
     """(the sample's tally table, its JSON info)."""
     proteins = metaeuk.read_proteins(sample.metaeuk_fasta)
-    info = {"sample_id": sample.sample_id, "metavisualize": __version__, "config": config.as_dict(),
+    info = {"sample_id": sample.sample_id, "eukscape": __version__, "config": config.as_dict(),
             "inputs": fingerprints(sample, groups_path), "formats": {}, "proteins": proteins.height,
             "proteins_without_exons": int(proteins["exons"].null_count())}
     groups = _groups(sample, groups_path, proteins)

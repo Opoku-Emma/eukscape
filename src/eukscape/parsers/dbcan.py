@@ -6,8 +6,8 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize.errors import InputError
-from metavisualize.parsers.features import NONE_VALUES, cazy_family
+from eukscape.errors import InputError
+from eukscape.parsers.features import NONE_VALUES, cazy_family
 
 ## === START: Columns === ##
 GENE = "Gene ID"

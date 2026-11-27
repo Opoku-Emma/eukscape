@@ -7,7 +7,7 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize.errors import InputError
+from eukscape.errors import InputError
 
 ## === START: FASTA === ##
 SCHEMA = {"protein_id": pl.String, "length": pl.Int64, "exons": pl.Int64}

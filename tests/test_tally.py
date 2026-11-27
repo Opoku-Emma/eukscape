@@ -5,9 +5,9 @@ import os
 import pytest
 from conftest import header, write_sample, write_sheet
 
-from metavisualize.errors import InputError
-from metavisualize.sheet import read_sheet
-from metavisualize.tally import ALL, NO_GROUP, TallyConfig, bin_labels, run_tally, tally_sample
+from eukscape.errors import InputError
+from eukscape.sheet import read_sheet
+from eukscape.tally import ALL, NO_GROUP, TallyConfig, bin_labels, run_tally, tally_sample
 
 
 def rows(tally, group=ALL):

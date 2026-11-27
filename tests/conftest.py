@@ -96,7 +96,7 @@ def write_synthetic_merged(root: Path, n_samples: int = 200, n_groups: int = 10)
 
     import polars as pl
 
-    from metavisualize.tally import ALL, SCHEMA
+    from eukscape.tally import ALL, SCHEMA
 
     rng = random.Random(1)
     rows, sheet = [], []
@@ -145,9 +145,9 @@ def one_sample(tmp_path):
 def merged_groups(tmp_path):
     """Merge directory: S1 (all inputs, Atlantic, protein groups P1-P2 Fungi, P3 Other, P4 none) and S_2 (FASTA
     only, Pacific, no input size)."""
-    from metavisualize.merge import run_merge
-    from metavisualize.sheet import read_sheet
-    from metavisualize.tally import TallyConfig, run_tally
+    from eukscape.merge import run_merge
+    from eukscape.sheet import read_sheet
+    from eukscape.tally import TallyConfig, run_tally
 
     s1 = write_sample(tmp_path, "S1", ["P1", "P2", "P3", "P4"])
     s2 = write_sample(tmp_path, "S_2", ["P1", "P2"])

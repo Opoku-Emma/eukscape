@@ -6,7 +6,7 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize.errors import InputError
+from eukscape.errors import InputError
 
 ## === START: Columns === ##
 # Our name -> header names by version, newest first.

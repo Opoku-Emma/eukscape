@@ -1,4 +1,4 @@
-"""Command line: metavisualize validate | tally | merge | report | run.
+"""Command line: eukscape validate | tally | merge | report | run.
 Input problems are printed as one "error:" message without a traceback; the exit status is 1."""
 
 import argparse
@@ -6,13 +6,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from metavisualize import __version__
-from metavisualize.errors import InputError
-from metavisualize.merge import run_merge
-from metavisualize.parsers import dbcan, eggnog, metaeuk
-from metavisualize.report import build_report
-from metavisualize.sheet import read_sheet, shard
-from metavisualize.tally import TallyConfig, bin_labels, run_tally
+from eukscape import __version__
+from eukscape.errors import InputError
+from eukscape.merge import run_merge
+from eukscape.parsers import dbcan, eggnog, metaeuk
+from eukscape.report import build_report
+from eukscape.sheet import read_sheet, shard
+from eukscape.tally import TallyConfig, bin_labels, run_tally
 
 
 ## === START: Helpers === ##
@@ -135,7 +135,7 @@ def add_report_options(p) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     """The argparse tree."""
-    parser = argparse.ArgumentParser(prog="metavisualize", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="eukscape", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 

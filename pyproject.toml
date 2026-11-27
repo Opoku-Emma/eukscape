@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "metavisualize"
+name = "eukscape"
 version = "0.1.0.dev0"
 description = "Dataset-level summaries of MetaEuk, eggNOG-mapper and dbCAN output across many samples"
 readme = "README.md"
@@ -21,10 +21,10 @@ classifiers = [
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
-metavisualize = "metavisualize.cli:main"
+eukscape = "eukscape.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/metavisualize"]
+packages = ["src/eukscape"]
 
 ## === START: pixi (local development) === ##
 [tool.pixi.workspace]
@@ -39,7 +39,7 @@ pytest = ">=8"
 ruff = ">=0.6"
 
 [tool.pixi.pypi-dependencies]
-metavisualize = { path = ".", editable = true }
+eukscape = { path = ".", editable = true }
 
 [tool.pixi.tasks]
 test = "pytest -q"

@@ -4,8 +4,8 @@ import polars as pl
 import pytest
 from conftest import write_synthetic_merged
 
-from metavisualize.errors import InputError
-from metavisualize.report import build_report
+from eukscape.errors import InputError
+from eukscape.report import build_report
 
 
 def test_small_report(merged_groups, tmp_path):

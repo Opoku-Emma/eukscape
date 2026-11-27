@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from metavisualize.errors import InputError
+from eukscape.errors import InputError
 
 ## === START: Columns === ##
 PATH_COLUMNS = ("metaeuk_fasta", "eggnog", "dbcan", "gff", "contigs", "protein_groups")

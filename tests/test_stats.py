@@ -6,8 +6,8 @@ import polars as pl
 import pytest
 from conftest import write_synthetic_merged
 
-from metavisualize import stats
-from metavisualize.errors import InputError
+from eukscape import stats
+from eukscape.errors import InputError
 
 
 def by(table, group, feature=None):

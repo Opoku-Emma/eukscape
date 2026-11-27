@@ -7,9 +7,9 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize.errors import InputError
-from metavisualize.merge import SUMMARY_COLUMNS, combine
-from metavisualize.tally import ALL, NO_GROUP
+from eukscape.errors import InputError
+from eukscape.merge import SUMMARY_COLUMNS, combine
+from eukscape.tally import ALL, NO_GROUP
 
 ## === START: Names === ##
 ALL_SAMPLES = "all samples"

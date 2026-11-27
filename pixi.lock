@@ -3716,7 +3716,7 @@ packages:
   size: 433687
   timestamp: 1786599629846
 - pypi: ./
-  name: metavisualize
+  name: eukscape
   requires_dist:
   - polars>=1.0
   - matplotlib>=3.8

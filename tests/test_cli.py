@@ -1,6 +1,6 @@
 """CLI smoke tests: validate, tally, merge and the not-yet-implemented report."""
 
-from metavisualize.cli import main
+from eukscape.cli import main
 
 
 def test_validate(one_sample, capsys):

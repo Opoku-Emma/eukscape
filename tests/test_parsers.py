@@ -3,9 +3,9 @@
 import pytest
 from conftest import header, write_fasta
 
-from metavisualize.errors import InputError
-from metavisualize.parsers import dbcan, eggnog, metaeuk
-from metavisualize.parsers.features import cazy_class, cazy_family, cog_letters, kos
+from eukscape.errors import InputError
+from eukscape.parsers import dbcan, eggnog, metaeuk
+from eukscape.parsers.features import cazy_class, cazy_family, cog_letters, kos
 
 ## === START: MetaEuk === ##
 REAL_HEADER = ("A0A062XM11|NODE_1045_length_8327_cov_6.104449|+|423|5.386e-117|2|6422|8007|"

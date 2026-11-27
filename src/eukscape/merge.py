@@ -7,9 +7,9 @@ from pathlib import Path
 
 import polars as pl
 
-from metavisualize.errors import InputError
-from metavisualize.sheet import Sample, metadata_columns
-from metavisualize.tally import ALL, bin_labels, paths
+from eukscape.errors import InputError
+from eukscape.sheet import Sample, metadata_columns
+from eukscape.tally import ALL, bin_labels, paths
 
 ## === START: Settings === ##
 MATRIX_KINDS = ("cog", "ko", "cazy_family", "cazy_class", "length_bin", "exon_bin")
@@ -165,7 +165,7 @@ def run_merge(samples: list[Sample], tally_dir: Path, out_dir: Path, allow_missi
 
     formats = Counter(f"{tool} {version}" for i in infos for tool, version in i["formats"].items())
     info = {"samples_in_sheet": len(samples), "samples_merged": len(infos), "missing": missing, "config": config,
-            "metavisualize_versions": sorted({i["metavisualize"] for i in infos}), "formats": dict(formats),
+            "eukscape_versions": sorted({i["eukscape"] for i in infos}), "formats": dict(formats),
             "matrices": written, "proteins": sum(i["proteins"] for i in infos)}
     (out_dir / "merge_info.json").write_text(json.dumps(info, indent=1) + "\n")
     return info

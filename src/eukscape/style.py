@@ -61,7 +61,7 @@ def ordinal(n: int) -> list[str]:
 
 def sequential():
     """Colormap for magnitudes (heatmaps): one hue, near-white to dark blue."""
-    return LinearSegmentedColormap.from_list("metavisualize_blue", BLUE_RAMP)
+    return LinearSegmentedColormap.from_list("eukscape_blue", BLUE_RAMP)
 
 
 def label_ink(fill: str) -> str:

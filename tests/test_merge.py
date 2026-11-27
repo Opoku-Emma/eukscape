@@ -6,10 +6,10 @@ import polars as pl
 import pytest
 from conftest import write_sample, write_sheet
 
-from metavisualize.errors import InputError
-from metavisualize.merge import combine, run_merge
-from metavisualize.sheet import read_sheet
-from metavisualize.tally import TallyConfig, run_tally, tally_sample
+from eukscape.errors import InputError
+from eukscape.merge import combine, run_merge
+from eukscape.sheet import read_sheet
+from eukscape.tally import TallyConfig, run_tally, tally_sample
 
 
 def test_split_equals_whole(tmp_path):

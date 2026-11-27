@@ -10,7 +10,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
-from metavisualize import style
+from eukscape import style
 
 ## === START: Layout rules === ##
 MAX_GROUPS = 8
