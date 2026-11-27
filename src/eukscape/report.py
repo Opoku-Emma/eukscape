@@ -84,12 +84,22 @@ def _wide(table: pl.DataFrame, features: list[str], groups: list[str], labels: d
     return pl.DataFrame(rows)
 
 
+def _clear(out: Path) -> None:
+    """Create a grouping folder, or empty it of the charts and tables an earlier report wrote."""
+    out.mkdir(parents=True, exist_ok=True)
+    # A chart that is not drawn this time (too few samples, another --format) would otherwise survive from an
+    # earlier run and look current. Only files of the kinds report writes go; anything else is left alone.
+    for path in out.iterdir():
+        if path.is_file() and path.suffix in {".tsv", *(f".{fmt}" for fmt in FORMATS)}:
+            path.unlink()
+
+
 def _grouping(long, samples, group_by, out: Path, ko_names, bins, top, min_proteins, formats) -> list[tuple]:
     """Write one grouping's tables and charts; return its report blocks."""
     grouped = stats.assign_groups(long, samples, group_by)
     order = stats.group_order(grouped)
     sizes = stats.group_sizes(grouped)
-    out.mkdir(parents=True, exist_ok=True)
+    _clear(out)
 
     # Tables: every group.
     coverage = _ordered(stats.coverage(grouped), order)

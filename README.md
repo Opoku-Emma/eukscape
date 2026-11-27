@@ -227,7 +227,8 @@ sbatch --dependency=afterok:$jid --mem=16G --time=01:00:00 --output=logs/merge_%
 
 `report/dataset/` treats all samples as one group. Each `--group-by` adds a `report/by_<column>/` folder with the
 same files split by that column. `report.html` holds every chart and table on one self-contained page that can be
-emailed; `report.md` is the same report as Markdown.
+emailed; `report.md` is the same report as Markdown. Re-running `report` into the same folder replaces the charts
+and tables it wrote before, so nothing from an earlier run is left behind.
 
 Tables (TSV), one row per group, with every group kept:
 

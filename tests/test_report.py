@@ -47,6 +47,19 @@ def test_small_groups_left_out_of_charts(merged_groups, tmp_path):
     assert pl.read_csv(out / "by_protein_group" / "coverage.tsv", separator="\t").height == 3
 
 
+def test_rerun_clears_old_charts(merged_groups, tmp_path):
+    out = tmp_path / "report"
+    build_report(merged_groups, out, ["basin"], 20, 1, ("svg", "png"))
+    folder = out / "by_basin"
+    (folder / "prevalence_ko.svg").write_text("<svg/>")  # as left by a run that drew it
+    (folder / "notes.txt").write_text("mine")
+    build_report(merged_groups, out, ["basin"], 20, 1, ("svg",))
+    assert not (folder / "prevalence_ko.svg").exists()
+    assert not list(folder.glob("*.png"))
+    assert (folder / "coverage.svg").is_file() and (folder / "coverage.tsv").is_file()
+    assert (folder / "notes.txt").read_text() == "mine"
+
+
 def test_bad_format(merged_groups, tmp_path):
     with pytest.raises(InputError, match="--format"):
         build_report(merged_groups, tmp_path / "r", [], 20, 1, ("jpg",))
