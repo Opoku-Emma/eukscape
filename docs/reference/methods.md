@@ -47,6 +47,19 @@ Bin edges are inclusive on the left. Length edges `100,300,1000` give `<100`, `1
 exon edges `2,4,10` give `1`, `2-3`, `4-9`, `>=10`. Shares are % of the group's proteins that have a value
 (all proteins for length, `exons_counted` for exons).
 
+The default exon edges are a judgement about fungal gene structure, not taken from a reference:
+
+| bin | why it is separate |
+|---|---|
+| `1` | Single- against multi-exon is the clearest split in fungi: yeasts and many marine fungi are mostly intronless, filamentous fungi are not. Genes cut at a contig edge also often come out as one exon. |
+| `2-3` | The typical fungal gene: most fungal genomes average about one or two introns per gene, so this bin usually holds the largest share. |
+| `4-9` | Intron-rich genes, common in some filamentous fungi. |
+| `>=10` | Rare in fungi. A large share points to intron-rich eukaryotes (some protists, animals) in the sample, or to MetaEuk merging neighbouring genes. |
+
+Four bins keep the 100 % bars readable, and the edges roughly double, which suits a count with a long right tail.
+For other organisms or a finer split, pass your own edges, e.g. `--exon-bins 2,3,5,10` to `tally`; every tally in a
+study must use the same edges.
+
 ## Rates per 1,000 proteins
 
 For feature *f* in group *g*, let *n* be the number of proteins with *f* and *P* the number of proteins, in each

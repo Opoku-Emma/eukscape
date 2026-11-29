@@ -7,8 +7,9 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .venv/
-# Local test runs and Slurm logs.
+# Local test runs, eukscape output and Slurm logs.
 scratch/
+results/
 logs/
 *.out
 *.err
