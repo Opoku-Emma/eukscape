@@ -17,6 +17,8 @@ matplotlib.rcParams["svg.fonttype"] = "none"
 # Generic fallback: an SVG viewer without DejaVu Sans otherwise substitutes a serif font.
 matplotlib.rcParams["font.family"] = ["DejaVu Sans", "sans-serif"]
 FIGURE_FORMATS = ("svg", "pdf")
+# Resolution of PNG files and of the rasterised layers inside SVG and PDF (dense scatter plots).
+SAVE_DPI = 200
 BACKGROUND = "white"
 ## === END: Matplotlib settings === ##
 
@@ -73,11 +75,18 @@ def label_ink(fill: str) -> str:
 ## === START: Figure helpers === ##
 def figure(width: float, height: float, title: str, subtitle: str, left: float = 0.8, right: float = 0.3,
            top: float = 0.95, bottom: float = 0.6, **subplots):
-    """(fig, axes) with margins in inches, under a bold title and one grey subtitle line, left-aligned."""
+    """(fig, axes) with margins in inches, under a bold title and one grey subtitle line, left-aligned; the figure
+    is widened when the title or subtitle would not fit (a one-panel chart with a long title)."""
     fig, axes = plt.subplots(figsize=(width, height), **subplots)
-    fig.text(0.12 / width, 1 - 0.32 / height, title, fontsize=13, fontweight="bold", color=INK_PRIMARY,
-             va="bottom")
-    fig.text(0.12 / width, 1 - 0.4 / height, subtitle, fontsize=9, color=INK_SECONDARY, va="top")
+    texts = [fig.text(0, 1 - 0.32 / height, title, fontsize=13, fontweight="bold", color=INK_PRIMARY, va="bottom"),
+             fig.text(0, 1 - 0.4 / height, subtitle, fontsize=9, color=INK_SECONDARY, va="top")]
+    renderer = fig.canvas.get_renderer()
+    needed = max(t.get_window_extent(renderer).width for t in texts) / fig.dpi + 0.3
+    if needed > width:
+        width = needed
+        fig.set_size_inches(width, height)
+    for text in texts:
+        text.set_x(0.12 / width)
     fig.subplots_adjust(left=left / width, right=1 - right / width, top=1 - top / height, bottom=bottom / height)
     return fig, axes
 
@@ -104,7 +113,7 @@ def save(fig, out_base: Path, formats: tuple[str, ...] = FIGURE_FORMATS) -> list
     written = []
     for fmt in formats:
         path = out_base.with_name(f"{out_base.name}.{fmt}")
-        fig.savefig(path, facecolor=BACKGROUND)
+        fig.savefig(path, facecolor=BACKGROUND, dpi=SAVE_DPI)
         written.append(path)
     plt.close(fig)
     return written

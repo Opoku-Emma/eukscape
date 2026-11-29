@@ -18,6 +18,9 @@ GROUPED_BARS_MAX = 4
 SAMPLE_LABELS_MAX = 60
 GROUPS_ONLY_ABOVE_SAMPLES = 2000
 HEATMAP_CAP_QUANTILE = 0.99
+# Above this many points in a panel, dots are drawn small, translucent and without edges (white edges on dense
+# clusters make the densest region look empty) and rasterised, so the SVG stays small.
+DENSE_POINTS = 1500
 COVERAGE = [("pct_eggnog", "eggNOG hit"), ("pct_cog", "COG category"), ("pct_ko", "KEGG KO"),
             ("pct_cazy", "CAZyme (dbCAN)")]
 AXIS = {"fontsize": 8.5, "color": style.INK_SECONDARY}
@@ -38,6 +41,22 @@ def _legend_above(ax, handles, title: str | None = None, ncol: int | None = None
     ax.legend(handles=handles, title=title, title_fontsize=8, fontsize=8, frameon=False, loc="lower left",
               bbox_to_anchor=(0, 1.01), ncol=ncol or min(len(handles), 4), labelcolor=style.INK_SECONDARY,
               handlelength=1.2, columnspacing=1.2, alignment="left")
+
+
+def _bottom_labels(axes, used: int, cols: int, label: str) -> None:
+    """x tick labels and axis label on every used panel with no used panel beneath it (sharex hides the rest)."""
+    flat = axes.ravel()
+    for i in range(used):
+        if i + cols >= used:
+            flat[i].xaxis.set_tick_params(labelbottom=True)
+            flat[i].set_xlabel(label, **AXIS)
+
+
+def _dots(n: int, size: float) -> dict:
+    """Scatter style for n points: edged dots, or small rasterised ones when dense."""
+    if n > DENSE_POINTS:
+        return {"s": size * 0.4, "alpha": 0.35, "linewidths": 0, "rasterized": True}
+    return {"s": size, "alpha": 0.75, "edgecolors": style.BACKGROUND, "linewidths": 0.6}
 
 
 def _swatches(groups: list[str], colors: dict[str, str]) -> list[Patch]:
@@ -241,16 +260,14 @@ def prevalence_abundance(table: pl.DataFrame, groups: list[str], colors: dict[st
     flat = axes.ravel()
     for ax, group in zip(flat, groups):
         part = table.filter(pl.col("group") == group)
-        ax.scatter(part["prevalence_pct"], part["per_1000"], s=16, color=colors[group], alpha=0.75,
-                   edgecolors=style.BACKGROUND, linewidths=0.6)
+        ax.scatter(part["prevalence_pct"], part["per_1000"], color=colors[group], **_dots(part.height, 16))
         ax.set_title(short(group, 34), loc="left", fontsize=9, color=style.INK_PRIMARY)
         ax.set_yscale("log")
         ax.set_xlim(-3, 105)
         style.tidy(ax, "both")
     for ax in flat[len(groups):]:
         ax.set_axis_off()
-    for ax in axes[-1]:
-        ax.set_xlabel("prevalence (% of samples)", **AXIS)
+    _bottom_labels(axes, len(groups), cols, "prevalence (% of samples)")
     for ax in axes[:, 0]:
         ax.set_ylabel("per 1,000 proteins (log)", **AXIS)
     fig.subplots_adjust(hspace=0.35, wspace=0.08)
@@ -330,8 +347,7 @@ def yield_scatter(points: pl.DataFrame, groups: list[str], colors: dict[str, str
         style.tidy(ax, "both")
     for ax in flat[len(panels):]:
         ax.set_axis_off()
-    for ax in axes[-1]:
-        ax.set_xlabel("input sequence (Mb, log)", **AXIS)
+    _bottom_labels(axes, len(panels), cols, "input sequence (Mb, log)")
     for ax in axes[:, 0]:
         ax.set_ylabel("proteins (log)", **AXIS)
     note = f"grey line: median yield, {per_mb:,.0f} proteins per Mb"

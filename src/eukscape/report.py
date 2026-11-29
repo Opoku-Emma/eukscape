@@ -20,6 +20,9 @@ KIND_TITLES = {"cog": "COG categories", "ko": "KEGG orthologs", "cazy_family": "
 CAZY_ORDER = [*CAZY_CLASSES, "other"]
 TABLE_ROWS = 10
 PREVALENCE_MIN_SAMPLES = 5
+# A group whose largest sample holds this share of its proteins or more gets a note: its pooled rates are
+# mostly that one sample.
+DOMINANT_PCT = 25
 COVERAGE_SHOWN = ["group", "samples", "proteins", "pct_eggnog", "pct_cog", "pct_ko", "pct_cazy"]
 ## === END: Settings === ##
 
@@ -94,6 +97,20 @@ def _clear(out: Path) -> None:
             path.unlink()
 
 
+def _dominance(grouped: pl.DataFrame, order: list[str]) -> list[str]:
+    """A note naming groups where one sample holds at least DOMINANT_PCT % of the proteins, if any."""
+    shares = (grouped.filter((pl.col("kind") == "stat") & (pl.col("feature") == "proteins"))
+              .group_by("group").agg((100 * pl.col("value").max() / pl.col("value").sum()).alias("pct"),
+                                     pl.len().alias("samples")))
+    found = {g: p for g, p, n in shares.select("group", "pct", "samples").iter_rows() if n > 1 and p >= DOMINANT_PCT}
+    if not found:
+        return []
+    listed = ", ".join(f"{g} {found[g]:.0f}%" for g in order if g in found)
+    return [f"Rates per group are pooled, so large samples weigh more. In some groups one sample holds a large "
+            f"share of the proteins ({listed}), and that sample largely sets the group's rates; the per-sample "
+            "median (rate_median in features_*.tsv) is less affected."]
+
+
 def _grouping(long, samples, group_by, out: Path, ko_names, bins, top, min_proteins, formats) -> list[tuple]:
     """Write one grouping's tables and charts; return its report blocks."""
     grouped = stats.assign_groups(long, samples, group_by)
@@ -121,6 +138,8 @@ def _grouping(long, samples, group_by, out: Path, ko_names, bins, top, min_prote
     # Charts: groups under min_proteins proteins are left out (their rates are noise and would set the colour
     # scale); then at most MAX_GROUPS groups, the smallest pooled as "other". The TSV tables keep every group.
     notes = []
+    if group_by not in (None, "protein_group"):
+        notes += _dominance(grouped, order)
     small = [g for g in order if sizes[g][1] < min_proteins]
     if small and len(small) < len(order):
         notes.append(f"Left out of the charts, under {min_proteins:,} proteins: "
@@ -179,7 +198,7 @@ def _grouping(long, samples, group_by, out: Path, ko_names, bins, top, min_prote
                  .iter_rows()}
         letters = sorted(set(cog["feature"]) - {"S"}, key=lambda f: (-(first.get(f) or 0), f))
         s_share = {g: v for g, f, v in cog.select("group", "feature", "pct_of_annotated").iter_rows() if f == "S"}
-        shown = [f"{charts.short(g, 20)} {s_share[g]:.0f}%" for g in order[:4] if s_share.get(g) is not None]
+        shown = [f"{charts.short(g, 20)} {s_share[g]:.0f}%" for g in order if s_share.get(g) is not None]
         # S (function unknown) is a quarter or more everywhere and would squash the axis.
         note = "Not drawn, S (function unknown): " + ", ".join(shown) if shown else None
         chart(charts.feature_by_group(cog.select("group", "feature", pl.col("pct_of_annotated").alias("value")),

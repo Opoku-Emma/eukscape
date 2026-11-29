@@ -1,5 +1,7 @@
 """Parsers and feature rules: MetaEuk headers and lengths, eggNOG-mapper and run_dbcan version detection."""
 
+import gzip
+
 import pytest
 from conftest import header, write_fasta
 
@@ -64,13 +66,20 @@ def test_eggnog_21(one_sample):
     assert table.height == 3
 
 
-def test_eggnog_20_aliases(tmp_path):
+# Header rows as earlier releases write them (from each release's ANNOTATIONS_HEADER), cut to the columns that matter.
+OLD_LAYOUTS = {
+    "2.0.5": "# emapper version: emapper-2.0.5\n#query_name\tseed_eggNOG_ortholog\tKEGG_ko\tbest_og_cat\n",
+    "2.0.8": "## emapper-2.0.8\n#query_name\tseed_eggNOG_ortholog\tKEGG_ko\tnarr_og_cat\tbest_og_cat\n",
+    "2.1.0": "## emapper-2.1.0\n#query\tseed_ortholog\tKEGG_ko\tnarr_OG_cat\tbest_OG_cat\n",
+}
+
+
+@pytest.mark.parametrize("release", sorted(OLD_LAYOUTS))
+def test_eggnog_before_212_rejected(tmp_path, release):
     path = tmp_path / "old.emapper.annotations"
-    path.write_text("#query_name\tseed_eggNOG_ortholog\tPreferred_name\tKEGG_ko\tCOG Functional cat.\n"
-                    "p1\tx\tadh\tko:K00001\tC\n")
-    table, version = eggnog.read(path)
-    assert version == "2.0"
-    assert table.row(0) == ("p1", "C", "ko:K00001", "adh")
+    path.write_text(OLD_LAYOUTS[release] + "p1\tx\tko:K00001\tC\n## 1 queries scanned\n")
+    with pytest.raises(InputError, match="before 2.1.2"):
+        eggnog.detect(path)
 
 
 def test_eggnog_rejected(tmp_path):
@@ -78,10 +87,34 @@ def test_eggnog_rejected(tmp_path):
     v1.write_text("#query_name\tseed_eggNOG_ortholog\tKEGG_KOs\tCOG cat\n")
     headerless = tmp_path / "bare.tsv"
     headerless.write_text("p1\tx\t1e-5\n")
+    empty = tmp_path / "empty.emapper.annotations"
+    empty.write_text("")
     with pytest.raises(InputError, match="1.x"):
         eggnog.detect(v1)
     with pytest.raises(InputError, match="no header"):
         eggnog.detect(headerless)
+    with pytest.raises(InputError, match="0 bytes"):
+        eggnog.detect(empty)
+
+
+def test_eggnog_truncated(one_sample, tmp_path):
+    """A killed job: comment lines at the top but no '## N queries scanned' footer."""
+    _, files = one_sample
+    lines = files["eggnog"].read_text().splitlines()
+    cut = tmp_path / "cut.emapper.annotations"
+    cut.write_text("\n".join(lines[:-3]) + "\n")
+    with pytest.raises(InputError, match="incomplete"):
+        eggnog.detect(cut)
+
+
+def test_eggnog_no_file_comments(one_sample, tmp_path):
+    """--no_file_comments drops the ## lines only; the header row is still there and the file is read."""
+    _, files = one_sample
+    bare = tmp_path / "bare.emapper.annotations"
+    bare.write_text("".join(line + "\n" for line in files["eggnog"].read_text().splitlines()
+                            if not line.startswith("##")))
+    table, version = eggnog.read(bare)
+    assert version == "2.1 (no comment lines)" and table.height == 3
 ## === END: eggNOG-mapper === ##
 
 
@@ -113,4 +146,15 @@ def test_dbcan_v4_consensus(tmp_path):
     table, version = dbcan.read(path, min_tools=2)
     assert version == "4"
     assert table.rows() == [("p1", "GH5")]  # CBM1 reported by one tool only
+
+
+def test_dbcan_gzipped_and_empty(one_sample, tmp_path):
+    _, files = one_sample
+    packed = tmp_path / "overview.tsv.gz"
+    packed.write_bytes(gzip.compress(files["dbcan"].read_bytes()))
+    assert dbcan.read(packed)[0].height == dbcan.read(files["dbcan"])[0].height == 3
+    empty = tmp_path / "overview.tsv"
+    empty.write_text("")
+    with pytest.raises(InputError, match="0 bytes"):
+        dbcan.detect(empty)
 ## === END: run_dbcan === ##

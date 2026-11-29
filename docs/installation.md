@@ -1,6 +1,6 @@
 # Installation
 
-EukScape needs Python 3.10 or later. Its only runtime dependencies are [polars](https://pola.rs) and
+EukScape needs Python 3.10 or later. Its only runtime dependencies are [polars](https://pola.rs) (1.30 or later) and
 [matplotlib](https://matplotlib.org); both are installed automatically.
 
 ## From GitHub

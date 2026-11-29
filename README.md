@@ -25,7 +25,7 @@ with any classifier or none.
 
 ## Install
 
-Requires Python ≥ 3.10; the only runtime dependencies are `polars` and `matplotlib`.
+Requires Python ≥ 3.10; the only runtime dependencies are `polars` (≥ 1.30) and `matplotlib` (≥ 3.8).
 
 ```bash
 pip install git+https://github.com/Opoku-Emma/eukscape.git
@@ -68,9 +68,10 @@ everything after annotation takes under 2 minutes.
 
 - Run eggNOG-mapper and run_dbcan on MetaEuk's predicted protein FASTA without renaming the headers, so protein IDs
   match across the three tools.
-- Keep eggNOG-mapper's header row (don't use `--no_file_comments`).
+- Use eggNOG-mapper 2.1.2 or later, and keep its comment lines (don't use `--no_file_comments`): the last one shows
+  the file is complete.
 - eggNOG-mapper and dbCAN are optional, per sample. A sample without one is left out of that tool's numbers, never
-  counted as zero.
+  counted as zero. Leave the cell blank rather than pointing at an empty file: empty and cut-off files are errors.
 
 run_dbcan 5 shortens protein IDs to 80 characters; EukScape restores them automatically. See
 [Preparing the inputs](https://eukscape.readthedocs.io/en/latest/guide/inputs.html).

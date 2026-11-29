@@ -56,6 +56,11 @@ def load_tallies(samples: list[Sample], tally_dir: Path,
                          "(run tally for them, or pass --allow-missing)")
     if not tables:
         raise InputError(f"no tallies found in {tally_dir}")
+    versions = sorted({i.get("eukscape", "?") for i in infos})
+    if len(versions) > 1:
+        raise InputError(f"tallies in {tally_dir} were made by different EukScape versions ({', '.join(versions)}), "
+                         "which may count differently; re-run tally (finished samples of the current version are "
+                         "kept)")
     configs = {json.dumps(i["config"], sort_keys=True) for i in infos}
     if len(configs) > 1:
         raise InputError(f"tallies in {tally_dir} were made with different settings: {sorted(configs)}; "

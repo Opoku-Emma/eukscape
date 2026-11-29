@@ -51,3 +51,32 @@ def test_sample_heatmap_caps_extreme_cells(tmp_path):
     paths = charts.sample_heatmap(rates, samples, {s: "all" for s in samples}, ["K1"], {}, ["all"],
                                   {"all": "#2a78d6"}, "t", "s", tmp_path / "h", ("svg",))
     assert paths and "capped at" in paths[0].read_text()
+
+
+def test_long_title_widens_figure():
+    from eukscape import style
+
+    fig, ax = style.figure(4.2, 4, "CAZyme families: prevalence and abundance", "s")
+    renderer = fig.canvas.get_renderer()
+    title = fig.texts[0].get_window_extent(renderer)
+    assert title.x1 <= fig.bbox.x1
+    plt.close(fig)
+
+
+def test_panels_above_an_empty_slot_keep_x_labels(tmp_path, monkeypatch):
+    groups = [f"g{i}" for i in range(6)]
+    table = pl.DataFrame([(g, f"K{k}", 10.0 + k, 0.5 + k) for g in groups for k in range(5)],
+                         schema=["group", "feature", "prevalence_pct", "per_1000"], orient="row")
+    captured = {}
+    real_save = charts.style.save
+
+    def keep(fig, out_base, formats):
+        """Record the figure's axes before saving."""
+        captured["axes"] = fig.axes
+        return real_save(fig, out_base, formats)
+
+    monkeypatch.setattr(charts.style, "save", keep)
+    charts.prevalence_abundance(table, groups, {g: "#2a78d6" for g in groups}, {}, "t", "s", tmp_path / "p", ("svg",))
+    axes = captured["axes"]
+    # 6 panels in a 4 x 2 grid: panels 3 and 4 (top row, right) have nothing beneath them.
+    assert axes[2].get_xlabel() and axes[3].get_xlabel() and not axes[0].get_xlabel()

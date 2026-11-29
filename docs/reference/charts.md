@@ -30,6 +30,8 @@ samples or 3,000.
   in grey behind.
 - More than 8 groups: the 7 largest by protein count are drawn and the rest pooled as `other` (pooled exactly).
 - Groups with fewer than `--min-proteins` proteins are left out of the charts, and the report names them.
+- When one sample holds 25 % or more of a group's proteins, the report names the group: its pooled rates mostly
+  describe that sample (see {doc}`methods`).
 
 **Samples**
 
@@ -40,15 +42,20 @@ samples or 3,000.
   wash out the rest. The colour bar then ends in an arrow and its label names the cap.
 - Prevalence charts are drawn only for groups with at least 5 samples with that tool's output: with one or two
   samples, every feature sits at 50 or 100 %.
+- Above 1,500 points in a panel (KO prevalence on a large study), dots are drawn small, translucent and without
+  outlines, so the densest region looks densest, and that layer is rasterised at 200 dpi inside the SVG and PDF so
+  the files stay small.
 
 **Axes and labels**
 
 - Log axes use plain numbers (3,000, not 3 × 10³) and space their ticks to fit the panel: 1, 2, 3, 5 per decade over
   a short range, fewer over many decades.
+- In small multiples, a panel with no panel beneath it keeps its own x-axis numbers and label.
+- A figure is widened when its title would not fit (a one-panel chart with a long title).
 - Point labels on prevalence charts are placed beside their point, on whichever side stays inside the panel, and
   skipped where they would overlap another label.
 - COG charts leave out category S (function unknown), which is often a quarter or more of all COG assignments and
-  would flatten the axis; its share is given in a note.
+  would flatten the axis; its share in every group is given in a note.
 - Long feature names are shortened with an ellipsis.
 
 ## Colours

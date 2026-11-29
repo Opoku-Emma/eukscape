@@ -20,8 +20,9 @@ that tool's numbers; it is never counted as having no hits (see {ref}`not-run-is
 1. **Annotate the MetaEuk protein FASTA as it is.** Run eggNOG-mapper and run_dbcan on MetaEuk's predicted
    proteins without renaming the headers. EukScape joins the three tools' output on the protein ID, and reads each
    protein's exon count from its MetaEuk header.
-2. **Keep eggNOG-mapper's header row.** Don't use `--no_file_comments`; without the header EukScape cannot tell
-   which column is which.
+2. **Keep eggNOG-mapper's comment lines** (don't use `--no_file_comments`). The column header is written either way,
+   but the `## N queries scanned` line at the end is how EukScape tells a finished file from one cut off by a killed
+   job. eggNOG-mapper 2.1.2 or later is needed (see {doc}`../reference/formats`).
 
 ## A typical per-sample run
 

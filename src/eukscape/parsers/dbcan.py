@@ -1,6 +1,9 @@
 """run_dbcan overview: CAZy families per protein. v5 overview.tsv gives them in "Recommend Results" ("|"-separated);
-for v4 overview.txt the families reported by at least min_tools tool columns are kept, run_dbcan's own rule."""
+for v4 overview.txt the families reported by at least min_tools tool columns are kept (a per-family vote, not
+run_dbcan 5's per-protein rule, so v4 and v5 samples are close but not strictly comparable)."""
 
+import gzip
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -19,16 +22,17 @@ TOOL_COLUMNS = ("dbCAN_hmm", "HMMER", "dbCAN_sub", "eCAMI", "Hotpep", "DIAMOND")
 
 ## === START: Detection === ##
 def header(path: Path) -> list[str]:
-    """Column names from the first line."""
-    with open(path) as handle:
+    """Column names from the first line (plain or gzipped)."""
+    with (gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)) as handle:
         return handle.readline().rstrip("\n").split("\t")
 
 
 def detect(path: Path) -> str:
-    """Version label: 5 (Recommend Results present), 4 (tool columns only) or empty; else raises InputError."""
+    """Version label: 5 (Recommend Results present) or 4 (tool columns only); else raises InputError."""
+    if os.path.getsize(path) == 0:
+        raise InputError(f"{path}: empty file (0 bytes), as a killed run_dbcan job leaves; rerun it, or leave the "
+                         "dbcan cell blank if run_dbcan was not run for this sample")
     columns = header(path)
-    if columns == [""]:
-        return "empty"
     if GENE not in columns:
         raise InputError(f"{path}: no '{GENE}' column; is this a run_dbcan overview file?")
     if RECOMMEND in columns:
@@ -93,8 +97,6 @@ def read(path: Path, min_tools: int = 2) -> tuple[pl.DataFrame, str]:
     """(one row per protein and family: protein_id, family; version label)."""
     version = detect(path)
     out_schema = {"protein_id": pl.String, "family": pl.String}
-    if version == "empty":
-        return pl.DataFrame(schema=out_schema), version
     table = pl.read_csv(path, separator="\t", quote_char=None, infer_schema=False)
     tools = [c for c in TOOL_COLUMNS if c in table.columns]
     pairs = []

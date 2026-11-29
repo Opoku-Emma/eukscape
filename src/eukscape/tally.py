@@ -4,6 +4,7 @@ value) and a JSON sidecar renamed into place last, so a JSON marks a complete ta
 import json
 import multiprocessing
 import os
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,7 +103,12 @@ def _restore_dbcan_ids(families: pl.DataFrame, proteins: pl.DataFrame, sample: S
     if families.height == 0:
         return families, 0
     mapping = dbcan.id_map(proteins["protein_id"])
+    exact = set(proteins["protein_id"])
     found = families["protein_id"].unique().to_list()
+    # run_dbcan 5.0-5.1 have no ID cleaning and write full IDs: an ID the cut rule cannot place is tried as is.
+    for p in found:
+        if mapping.get(p) is None and p in exact:
+            mapping[p] = p
     unknown = [p for p in found if mapping.get(p) is None]
     if unknown:
         raise InputError(f"{sample.dbcan}: {len(unknown):,} Gene ID(s) match no protein in {sample.metaeuk_fasta}, "
@@ -151,6 +157,10 @@ def _stats(proteins: pl.DataFrame, flags: list[str], grouped: bool) -> pl.DataFr
 def tally_sample(sample: Sample, config: TallyConfig, groups_path: Path | None = None) -> tuple[pl.DataFrame, dict]:
     """(the sample's tally table, its JSON info)."""
     proteins = metaeuk.read_proteins(sample.metaeuk_fasta)
+    if proteins.height == 0:
+        # Empty is what a killed MetaEuk job leaves; counting it as 0 proteins would add it to every denominator.
+        raise InputError(f"{sample.metaeuk_fasta}: no proteins; rerun MetaEuk, or leave the sample out of the sheet "
+                         "if it truly has no predictions")
     info = {"sample_id": sample.sample_id, "eukscape": __version__, "config": config.as_dict(),
             "inputs": fingerprints(sample, groups_path), "formats": {}, "proteins": proteins.height,
             "proteins_without_exons": int(proteins["exons"].null_count())}
@@ -204,6 +214,10 @@ def tally_sample(sample: Sample, config: TallyConfig, groups_path: Path | None =
 
 
 ## === START: Files === ##
+# Errors from reading a damaged file (truncated gzip, bad bytes, a malformed table), reported per sample.
+READ_ERRORS = (OSError, EOFError, UnicodeDecodeError, zlib.error, pl.exceptions.PolarsError)
+
+
 def fingerprints(sample: Sample, groups_path: Path | None) -> dict:
     """Path, size and mtime of every input, and input_bp: a tally is current while these are unchanged."""
     files = sample.inputs() | ({"global_protein_groups": groups_path} if groups_path is not None else {})
@@ -224,7 +238,9 @@ def is_current(sample: Sample, out_dir: Path, config: TallyConfig, groups_path: 
     if not (table.is_file() and meta.is_file()):
         return False
     info = json.loads(meta.read_text())
-    return info.get("config") == config.as_dict() and info.get("inputs") == fingerprints(sample, groups_path)
+    # A new EukScape version may count differently, so its tallies are redone.
+    return (info.get("eukscape") == __version__ and info.get("config") == config.as_dict()
+            and info.get("inputs") == fingerprints(sample, groups_path))
 
 
 def write(out_dir: Path, tally: pl.DataFrame, info: dict) -> None:
@@ -246,6 +262,9 @@ def tally_one(sample: Sample, out_dir: Path, config: TallyConfig, groups_path: P
         tally, info = tally_sample(sample, config, groups_path)
     except InputError as error:
         return sample.sample_id, f"FAILED: {error}"
+    except READ_ERRORS as error:
+        # A truncated .gz or a mangled table: this sample fails, the rest of the block goes on.
+        return sample.sample_id, f"FAILED: an input could not be read ({type(error).__name__}: {error})"
     write(out_dir, tally, info)
     return sample.sample_id, f"{info['proteins']:,} proteins, {tally.height:,} rows"
 

@@ -13,7 +13,7 @@ eukscape sheet metadata.tsv --out samples.tsv \
 ```
 
 - **The metadata file** is tab-separated with a header row. It needs a `sample_id` column; every other column is
-  copied into the sheet and can be used with `--group-by`.
+  copied into the sheet and can be used with `--group-by` (a few names are reserved; see {ref}`sheet-rules`).
 - **The folders** can all be the same folder. Only `--metaeuk` is required; leave out a tool you didn't run.
 - **The sheet** gets absolute paths, so it works from any directory. Open it, check it, edit it if needed: every
   later command reads it as it is.
@@ -130,8 +130,9 @@ The sheet is a plain TSV with a header row:
 | `contigs` | no | FASTA of that sequence; its bp are counted when `input_bp` is empty. |
 | `protein_groups` | no | Per-sample `protein_id → group` table (see {doc}`grouping`). |
 | `gff` | no | MetaEuk GFF. Accepted but not used yet. |
-| anything else | no | Sample metadata, usable with `--group-by`. |
+| anything else | no | Sample metadata, usable with `--group-by`, except the names EukScape writes itself (below). |
 
+(sheet-rules)=
 ### Rules
 
 - Relative paths are read relative to the sample sheet's folder.
@@ -139,6 +140,11 @@ The sheet is a plain TSV with a header row:
 - **A blank cell means "not available".** In the example, S2 has no dbCAN result, so it is left out of every CAZyme
   number rather than counted as having no CAZymes.
 - A blank metadata value groups the sample under `(no value)` in that grouping.
+- Metadata columns may not use a name EukScape writes into `samples.tsv` or uses as a grouping: `protein_group`,
+  `proteins`, `proteins_per_mb`, `pct_eggnog`, `pct_cog`, `pct_ko`, `pct_cazy`, `length_min`, `length_mean`,
+  `length_max`, `exons_min`, `exons_mean`, `exons_max`. Rename such a column (for example `proteins_meta`).
+- A sheet saved from Excel as "Unicode text" or "UTF-8 tab-delimited" works, byte-order mark and Windows line ends
+  included.
 - File formats are recognised from their header lines, so name your files however you like.
 
 ## After writing the sheet

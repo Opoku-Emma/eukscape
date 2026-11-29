@@ -74,7 +74,7 @@ def read_metadata(path: Path) -> Metadata:
     path = Path(path)
     if not path.is_file():
         raise InputError(f"{path}: metadata file not found")
-    with open(path, newline="") as handle:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         columns = list(reader.fieldnames or [])
         rows = [{c: (row.get(c) or "").strip() for c in columns} for row in reader]
@@ -176,11 +176,12 @@ def confirm(column: str, path: Path) -> tuple[str, str]:
             if metaeuk.exons_from_header(token) is not None:
                 return "rejected", "MetaEuk codon FASTA"
             return "ok", ""
+        # Zero-byte and truncated annotation files raise InputError, so they are rejected with the reason.
         if column == "eggnog":
-            label = eggnog.detect(path)[0]
+            eggnog.detect(path)
         else:
-            label = dbcan.detect(path)
-        return ("empty", "empty file") if label == "empty" else ("ok", "")
+            dbcan.detect(path)
+        return "ok", ""
     except InputError as error:
         return "rejected", str(error).removeprefix(f"{path}: ")
     except (OSError, UnicodeDecodeError, EOFError) as error:

@@ -26,7 +26,9 @@ KEGG orthologs
 
 CAZy families
 : run_dbcan 5: the `Recommend Results` column, split on `|`. run_dbcan 4: a family is kept when at least
-  `--dbcan-min-tools` (default 2, run_dbcan's own rule) of the tool columns report it. Names are folded to the
+  `--dbcan-min-tools` (default 2) of the tool columns report that family. This per-family vote is stricter than
+  run_dbcan's own rule (a protein found by two tools, families from the HMM and dbCAN-sub hits), so for
+  multi-domain proteins v4 and v5 samples can differ. Names are folded to the
   family: position ranges `(10-250)` and `.hmm` dropped, subfamilies (`GH5_12` → `GH5`) and eCAMI subfamilies
   (`_e12`) dropped, and every `GT2_*` folded to `GT2`, as run_dbcan does.
 
@@ -98,3 +100,18 @@ Proteins per Mb (`proteins_per_mb`)
   sample contributes to several groups.
 - Pooling groups into `other` sums their counts (and takes min/max of min/max statistics) before computing rates.
 - Groups are ordered by protein count, largest first, with `other`, `(no value)` and `(none)` last.
+
+## What the report cannot tell you
+
+The report describes the dataset; it does not test it.
+
+- **No statistical tests.** Differences between groups are not tested for significance. Use the per-sample tables
+  (`samples.tsv`, `matrix_*.tsv`) with a method suited to your design, for example a compositional or mixed model.
+- **Pooled rates can be carried by a few samples.** A group's pooled rate weighs each sample by its protein count.
+  When one sample holds a large share of a group's proteins, the report says so, and that group's rates mostly
+  describe that sample. The per-sample median (`rate_median`) is less affected.
+- **Rates depend on more than biology.** Annotation coverage differs between groups (a group with fewer annotated
+  proteins shows lower rates for every feature), and a gene split across contigs is predicted as several proteins,
+  so fragmented assemblies inflate protein counts and lower every rate per 1,000 proteins.
+- **Prevalence depends on depth.** A feature is more likely to be found in a sample with more proteins; compare
+  prevalence only between groups with similar protein counts per sample.

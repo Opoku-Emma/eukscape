@@ -12,6 +12,10 @@ from eukscape.errors import InputError
 PATH_COLUMNS = ("metaeuk_fasta", "eggnog", "dbcan", "gff", "contigs", "protein_groups")
 KNOWN_COLUMNS = ("sample_id", *PATH_COLUMNS, "input_bp")
 REQUIRED_COLUMNS = ("sample_id", "metaeuk_fasta")
+# Names EukScape itself writes into samples.tsv or uses as a grouping (merge.SUMMARY_COLUMNS, protein_group): a
+# metadata column with one of them would be overwritten, renamed or misread downstream.
+RESERVED_COLUMNS = ("protein_group", "proteins", "proteins_per_mb", "pct_eggnog", "pct_cog", "pct_ko", "pct_cazy",
+                    "length_min", "length_mean", "length_max", "exons_min", "exons_mean", "exons_max")
 # Sample IDs become file names and KEGG-Decoder genome names.
 SAMPLE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 ## === END: Columns === ##
@@ -42,7 +46,7 @@ class Sample:
 def read_sheet(path: Path, check_files: bool = True) -> list[Sample]:
     """All rows of the sheet; raises InputError listing every problem found, not just the first."""
     path = Path(path)
-    with open(path, newline="") as handle:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         columns = reader.fieldnames or []
         rows = list(reader)
@@ -50,6 +54,10 @@ def read_sheet(path: Path, check_files: bool = True) -> list[Sample]:
     if missing:
         raise InputError(f"{path}: missing column(s) {', '.join(missing)}")
     metadata_columns = [c for c in columns if c not in KNOWN_COLUMNS]
+    reserved = [c for c in metadata_columns if c in RESERVED_COLUMNS]
+    if reserved:
+        raise InputError(f"{path}: column name(s) {', '.join(reserved)} are used by EukScape's own output; rename "
+                         f"them (e.g. {reserved[0]}_meta)")
     problems, samples, seen = [], [], set()
     for line, row in enumerate(rows, start=2):
         sample_id = (row.get("sample_id") or "").strip()

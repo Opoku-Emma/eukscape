@@ -70,3 +70,32 @@ def test_missing_tally(tmp_path):
     with pytest.raises(InputError, match="no complete tally"):
         run_merge(samples, tmp_path / "t", tmp_path / "m")
     assert run_merge(samples, tmp_path / "t", tmp_path / "m", allow_missing=True)["missing"] == ["S2"]
+
+
+def test_mixed_versions_refused(merged):
+    out, _ = merged
+    tallies = out.parent / "tallies"
+    meta = tallies / "S_2.json"
+    meta.write_text(meta.read_text().replace('"eukscape": "', '"eukscape": "0.0.1-was-'))
+    samples = read_sheet(out.parent / "s.tsv", check_files=False)
+    with pytest.raises(InputError, match="different EukScape versions"):
+        run_merge(samples, tallies, out.parent / "m2")
+
+
+def test_sheet_reserved_names_and_bom(tmp_path):
+    files = write_sample(tmp_path, "S1", ["P1"])
+    clash = write_sheet(tmp_path / "clash.tsv", [{"sample_id": "S1", "metaeuk_fasta": str(files["metaeuk_fasta"]),
+                                                  "proteins": "x", "length_mean": "y"}])
+    with pytest.raises(InputError, match="proteins, length_mean"):
+        read_sheet(clash)
+    # Excel writes a byte-order mark before the first column name.
+    bom = tmp_path / "bom.tsv"
+    bom.write_bytes(b"\xef\xbb\xbf" + f"sample_id\tmetaeuk_fasta\r\nS1\t{files['metaeuk_fasta']}\r\n".encode())
+    assert read_sheet(bom)[0].sample_id == "S1"
+
+
+def test_summary_columns_are_reserved():
+    from eukscape.merge import SUMMARY_COLUMNS
+    from eukscape.sheet import KNOWN_COLUMNS, RESERVED_COLUMNS
+
+    assert set(SUMMARY_COLUMNS) <= set(RESERVED_COLUMNS) | set(KNOWN_COLUMNS)

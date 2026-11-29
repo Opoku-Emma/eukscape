@@ -1,10 +1,12 @@
 """tally: exact counts for the fixture sample, protein groups, wrong-pairing checks and resumability."""
 
+import gzip
 import os
 
 import pytest
-from conftest import header, write_sample, write_sheet
+from conftest import dbcan_id, header, write_sample, write_sheet
 
+from eukscape import __version__
 from eukscape.errors import InputError
 from eukscape.sheet import read_sheet
 from eukscape.tally import ALL, NO_GROUP, TallyConfig, bin_labels, run_tally, tally_sample
@@ -97,5 +99,48 @@ def test_skip_and_redo(one_sample, tmp_path, capsys):
     assert "skipped" in capsys.readouterr().out.splitlines()[-1]
     stat = files["eggnog"].stat()
     os.utime(files["eggnog"], ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
+    run_tally(samples, out, TallyConfig())
+    assert "skipped" not in capsys.readouterr().out
+
+
+def test_unreadable_file_fails_only_its_sample(tmp_path, capsys):
+    """A truncated .gz FASTA in the middle of a block: that sample fails, the next is still tallied."""
+    files = {s: write_sample(tmp_path, s, ["P1", "P2"]) for s in ("A", "B", "C")}
+    packed = tmp_path / "B" / "predsResults.fas.gz"
+    packed.write_bytes(gzip.compress(files["B"]["metaeuk_fasta"].read_bytes())[:-20])
+    sheet = write_sheet(tmp_path / "s.tsv", [{"sample_id": s, "metaeuk_fasta": str(packed if s == "B" else
+                                                                                   f["metaeuk_fasta"])}
+                                             for s, f in files.items()])
+    assert run_tally(read_sheet(sheet), tmp_path / "tallies", TallyConfig()) == ["B"]
+    assert "could not be read" in capsys.readouterr().out
+    assert (tmp_path / "tallies" / "C.json").is_file()
+
+
+def test_empty_fasta_fails(tmp_path):
+    fasta = tmp_path / "empty.fas"
+    fasta.write_text("")
+    sheet = write_sheet(tmp_path / "s.tsv", [{"sample_id": "A", "metaeuk_fasta": str(fasta)}])
+    with pytest.raises(InputError, match="no proteins"):
+        tally_sample(read_sheet(sheet)[0], TallyConfig())
+
+
+def test_dbcan_full_length_ids(tmp_path):
+    """run_dbcan 5.0-5.1 write uncut Gene IDs: they are matched as they are."""
+    files = write_sample(tmp_path, "A", ["P1", "P3"])
+    text = files["dbcan"].read_text()
+    files["dbcan"].write_text(text.replace(dbcan_id("P1"), header("P1")).replace(dbcan_id("P3"), header("P3")))
+    sheet = write_sheet(tmp_path / "s.tsv", [{"sample_id": "A", "metaeuk_fasta": str(files["metaeuk_fasta"]),
+                                              "dbcan": str(files["dbcan"])}])
+    tally, info = tally_sample(read_sheet(sheet)[0], TallyConfig())
+    assert rows(tally)[("stat", "with_cazy")] == 2 and info["dbcan_ids_restored"] == 0
+
+
+def test_new_version_redoes_tally(one_sample, tmp_path, capsys):
+    sheet, _ = one_sample
+    samples, out = read_sheet(sheet), tmp_path / "tallies"
+    run_tally(samples, out, TallyConfig())
+    meta = out / "S1.json"
+    meta.write_text(meta.read_text().replace(f'"eukscape": "{__version__}"', '"eukscape": "0.0.1"'))
+    capsys.readouterr()
     run_tally(samples, out, TallyConfig())
     assert "skipped" not in capsys.readouterr().out

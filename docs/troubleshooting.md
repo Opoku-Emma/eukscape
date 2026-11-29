@@ -16,6 +16,10 @@ common ones, what causes them and how to fix them. A Python traceback means a bu
 `duplicate sample_id S1`
 : Each sample must appear once.
 
+`column name(s) ... are used by EukScape's own output`
+: A metadata column is called `proteins`, `length_mean`, `protein_group` or another name EukScape writes into
+  `samples.tsv`. Rename it (for example `proteins_meta`).
+
 `... not found` for a file
 : Paths are relative to the sample sheet's folder unless absolute. `eukscape sheet` writes absolute paths.
 
@@ -35,18 +39,28 @@ common ones, what causes them and how to fix them. A Python traceback means a bu
 
 ## eggNOG-mapper files
 
-`no header row (eggNOG-mapper --no_file_comments?)`
-: eggNOG-mapper was run with `--no_file_comments`, which drops the header EukScape needs. Re-run without it, or
-  (if you know the version) add the header line back.
+`empty file (0 bytes)`
+: A killed job leaves an empty output file. Rerun the tool for that sample, or, if it was never run, leave the cell
+  in the sample sheet blank (blank means "not run", which is counted correctly).
 
-`eggNOG-mapper 1.x layout is not supported`
-: Re-annotate with eggNOG-mapper 2.1 or later.
+`no '## N queries scanned' line at the end, so the file is incomplete`
+: eggNOG-mapper writes that line last; without it the job stopped part-way (time limit, memory) or is still
+  running. Rerun it.
+
+`no header row starting '#query'`
+: The file is not an `.emapper.annotations` table (perhaps `.emapper.hits` or `.emapper.seed_orthologs`).
+
+`eggNOG-mapper before 2.1.2 is not supported` or `1.x layout is not supported`
+: Re-annotate with eggNOG-mapper 2.1.2 or later.
 
 `N protein ID(s) not in <fasta>`
 : The annotation file has proteins the FASTA doesn't: it was made from a different FASTA, the headers were renamed
   before annotation, or the file belongs to another sample.
 
 ## run_dbcan files
+
+`empty file (0 bytes)`
+: As for eggNOG-mapper: rerun run_dbcan, or leave the cell blank if it was not run.
 
 `N Gene ID(s) match no protein in <fasta>`
 : Even after restoring IDs that run_dbcan 5 shortened, some IDs don't match. Usually the overview belongs to another
@@ -61,6 +75,18 @@ common ones, what causes them and how to fix them. A Python traceback means a bu
 `[S1] FAILED: ...` during `tally`
 : That sample's error is printed and the others carry on; the command exits 1 at the end. Fix the file and re-run
   `tally`: finished samples are skipped.
+
+`FAILED: an input could not be read (EOFError: ...)`
+: A file is damaged, most often a `.gz` cut short by a full disk or an interrupted copy. Check it with `gzip -t`,
+  then recreate it.
+
+`... no proteins; rerun MetaEuk`
+: The MetaEuk FASTA is empty, which a killed MetaEuk job leaves. If the sample truly has no predictions, leave it
+  out of the sheet.
+
+`tallies ... were made by different EukScape versions`
+: EukScape was upgraded part-way through. Re-run `tally`: tallies from the current version are kept and the others
+  redone.
 
 `N sample(s) have no complete tally`
 : `merge` found samples in the sheet without a finished tally (a failed sample, or a cluster task that did not run).

@@ -4,14 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eukscape"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "Dataset-level summaries of MetaEuk, eggNOG-mapper and dbCAN output across many samples"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Opoku Emma", email = "eopoku@wm.edu" }]
 requires-python = ">=3.10"
-dependencies = ["polars>=1.0", "matplotlib>=3.8"]
+# polars 1.30 is the oldest release that passes the tests (older ones lack read_csv(infer_schema=) or round ties
+# differently).
+dependencies = ["polars>=1.30", "matplotlib>=3.8"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
@@ -24,6 +26,10 @@ docs = ["sphinx>=7", "sphinx-rtd-theme>=2", "myst-parser>=3", "sphinx-argparse>=
 [project.scripts]
 eukscape = "eukscape.cli:main"
 
+# The version is written once, in __init__.py.
+[tool.hatch.version]
+path = "src/eukscape/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/eukscape"]
 
@@ -34,7 +40,7 @@ platforms = ["linux-64", "osx-arm64"]
 
 [tool.pixi.dependencies]
 python = "3.13.*"
-polars = ">=1.0"
+polars = ">=1.30"
 matplotlib = ">=3.8"
 pytest = ">=8"
 ruff = ">=0.6"
