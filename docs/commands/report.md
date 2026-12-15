@@ -16,16 +16,16 @@ usage: eukscape report [-h] --out OUT [--group-by GROUP_BY] [--top TOP]
                        merged
 
 positional arguments:
-  merged
+  merged                folder written by merge
 
 options:
   -h, --help            show this help message and exit
-  --out OUT
+  --out OUT             folder for the report, tables and charts
   --group-by GROUP_BY   sample column or protein_group; repeatable
-  --top TOP             features shown per chart and table
+  --top TOP             features shown per chart and table (default: 20)
   --min-proteins MIN_PROTEINS
-                        smallest sample or group used for rates
-  --format FORMAT       chart formats, comma-separated
+                        smallest sample or group used for rates and drawn in charts (default: 100)
+  --format FORMAT       chart formats, comma-separated, from svg, pdf, png (default: svg,pdf)
 ```
 <!-- /usage -->
 

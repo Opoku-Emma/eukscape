@@ -158,3 +158,17 @@ def test_dbcan_gzipped_and_empty(one_sample, tmp_path):
     with pytest.raises(InputError, match="0 bytes"):
         dbcan.detect(empty)
 ## === END: run_dbcan === ##
+
+
+## === START: Line endings === ##
+def test_windows_line_endings(one_sample, tmp_path):
+    """Files that passed through Windows keep their version: the last header column must not carry a \\r."""
+    _, files = one_sample
+    crlf = tmp_path / "overview.tsv"
+    crlf.write_bytes(files["dbcan"].read_bytes().replace(b"\n", b"\r\n"))
+    assert dbcan.detect(crlf) == "5"
+    assert dbcan.read(crlf)[0].height == dbcan.read(files["dbcan"])[0].height
+    eggnog_crlf = tmp_path / "out.emapper.annotations"
+    eggnog_crlf.write_bytes(files["eggnog"].read_bytes().replace(b"\n", b"\r\n"))
+    assert eggnog.read(eggnog_crlf)[0].height == 3
+## === END: Line endings === ##

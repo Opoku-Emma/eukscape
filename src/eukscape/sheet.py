@@ -46,10 +46,15 @@ class Sample:
 def read_sheet(path: Path, check_files: bool = True) -> list[Sample]:
     """All rows of the sheet; raises InputError listing every problem found, not just the first."""
     path = Path(path)
-    with open(path, newline="", encoding="utf-8-sig") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        columns = reader.fieldnames or []
-        rows = list(reader)
+    if not path.is_file():
+        raise InputError(f"{path}: sample sheet not found")
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            columns = reader.fieldnames or []
+            rows = list(reader)
+    except UnicodeDecodeError:
+        raise InputError(f"{path}: not UTF-8 text; save it as UTF-8 (in Excel: \"UTF-8 tab-delimited\")") from None
     missing = [c for c in REQUIRED_COLUMNS if c not in columns]
     if missing:
         raise InputError(f"{path}: missing column(s) {', '.join(missing)}")

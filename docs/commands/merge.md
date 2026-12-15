@@ -13,12 +13,12 @@ eukscape merge samples.tsv --tallies tallies/ --out merged/
 usage: eukscape merge [-h] --tallies TALLIES --out OUT [--allow-missing] sheet
 
 positional arguments:
-  sheet
+  sheet              sample sheet (TSV) the tallies were made from
 
 options:
   -h, --help         show this help message and exit
-  --tallies TALLIES
-  --out OUT
+  --tallies TALLIES  folder written by tally
+  --out OUT          folder for the merged tables
   --allow-missing    merge even if some samples have no tally
 ```
 <!-- /usage -->
@@ -28,7 +28,8 @@ options:
 1. Reads the sample sheet (for the list of samples and their metadata; the tool files are not opened).
 2. Finds a complete tally for every sample. Without `--allow-missing`, any sample without one stops the merge, and
    all of them are listed.
-3. Checks that every tally was made with the same settings (bins and `--dbcan-min-tools`).
+3. Checks that every tally was made with the same settings (bins and `--dbcan-min-tools`) and the same EukScape
+   version.
 4. Stacks the tallies and writes the outputs below.
 
 It takes seconds even for thousands of samples, because the tallies are already small. Re-run it whenever you add
@@ -55,6 +56,7 @@ Every column is described in [Output files](../reference/outputs.md).
 | `N sample(s) have no complete tally` | tally not run or failed for those samples | re-run `tally`, or pass `--allow-missing` |
 | `no tallies found` | wrong `--tallies` folder | check the path |
 | `tallies ... were made with different settings` | tallies from runs with different bins | re-tally with one setting (`--force`) |
+| `tallies ... were made by different EukScape versions` | EukScape upgraded between tally runs | re-run `tally` (samples tallied by the current version are kept) |
 | `sample IDs collide once '_' is replaced by '-'` | e.g. `S_1` and `S-1` (KEGG-Decoder splits names at `_`) | rename one sample |
 
 ## Exit status

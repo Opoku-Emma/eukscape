@@ -21,7 +21,8 @@ with any classifier or none.
 
 ## Install
 
-Requires Python ≥ 3.10; the only runtime dependencies are `polars` (≥ 1.30) and `matplotlib` (≥ 3.8).
+Requires Python ≥ 3.10 (check with `python3 --version`; on a cluster you may need to load a newer Python first).
+The only runtime dependencies are `polars` (≥ 1.30) and `matplotlib` (≥ 3.8).
 
 ```bash
 pip install git+https://github.com/Opoku-Emma/eukscape.git
@@ -75,7 +76,7 @@ two steps:
    average of averages. Tables and charts are drawn from the combined counts, for any grouping, in seconds.
 
 Memory is bounded by the largest single sample, not by the size of the dataset. On 300 samples (740,000 proteins),
-everything after annotation takes under 2 minutes.
+everything after annotation takes about 5 minutes on one core, under 2 minutes with `--jobs 4`.
 
 ## Requirements on the inputs
 

@@ -38,7 +38,7 @@ Either add a `protein_groups` column to the sample sheet, one file per sample:
 
 ```text
 protein_id	group
-A0A0G4IZV5|NODE_5442_length_5034_cov_2.8|+|144|5.2e-33|2|1602|2377|...	Fungi
+EXREF5194270003|NODE_17_length_42150_cov_8.2|+|144|5.2e-33|2|1602|2377|...	Fungi
 K6YIJ6|NODE_1529_length_12181_cov_6.2|+|518|1.4e-145|1|3693|4946|...	Bacteria
 ```
 
@@ -46,7 +46,7 @@ or pass one file for the whole study to `tally` with `--protein-groups groups.ts
 
 ```text
 sample_id	protein_id	group
-S1	A0A0G4IZV5|NODE_5442_length_5034_cov_2.8|+|144|...	Fungi
+S1	EXREF5194270003|NODE_17_length_42150_cov_8.2|+|144|...	Fungi
 S2	...
 ```
 

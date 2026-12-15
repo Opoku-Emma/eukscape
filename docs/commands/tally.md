@@ -19,23 +19,23 @@ usage: eukscape tally [-h] --out OUT [--sample SAMPLE | --shard SHARD] [--force]
                       sheet
 
 positional arguments:
-  sheet
+  sheet                 sample sheet (TSV)
 
 options:
   -h, --help            show this help message and exit
-  --out OUT
+  --out OUT             folder for the per-sample tallies
   --sample SAMPLE       sample_id to tally; repeatable
   --shard SHARD         K/N: the K-th of N contiguous blocks of rows (e.g. a Slurm array task)
   --force               re-tally samples whose tally is up to date
   --protein-groups PROTEIN_GROUPS
-                        TSV sample_id, protein_id, group for all samples
+                        TSV with columns sample_id, protein_id, group, for all samples at once
   --length-bins LENGTH_BINS
-                        length bin edges in aa
+                        protein length bin edges in aa, comma-separated (default: 100,300,1000)
   --exon-bins EXON_BINS
-                        exons-per-protein bin edges
+                        exons-per-protein bin edges, comma-separated (default: 2,4,10)
   --dbcan-min-tools DBCAN_MIN_TOOLS
-                        run_dbcan v4 only: tools that must agree
-  --jobs JOBS           samples tallied in parallel
+                        run_dbcan 4 only: tools that must report a family (default: 2)
+  --jobs JOBS           samples tallied in parallel (default: 1)
 ```
 <!-- /usage -->
 
@@ -68,6 +68,10 @@ Only one sample is held in memory at a time per process, and no protein-level da
 A sample is skipped when its JSON exists and records the same settings (bins, `--dbcan-min-tools`) and the same
 input files: path, size and modification time of every file, including the protein-groups file. Change a file,
 re-run `tally`, and only that sample is redone. `--force` re-tallies everything selected.
+
+A tally made by a different EukScape version is redone too, since a new version may count differently. When a
+sample is redone, its old tally is removed first: if the new attempt fails, the sample has no tally (and `merge`
+says so) rather than keeping its old counts.
 
 Changing `--length-bins`, `--exon-bins` or `--dbcan-min-tools` makes every tally out of date, and `merge` refuses
 to combine tallies made with different settings.

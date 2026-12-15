@@ -7,6 +7,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -32,5 +35,5 @@ jobs:
       - name: Test
         run: pytest -q
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests docs/update_embeds.py
 ## === END: Tests and lint on every push and pull request === ##

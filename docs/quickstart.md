@@ -104,7 +104,7 @@ Start with `report/report.html`. Each folder also holds the TSV tables behind it
 Grouping happens only in `report`, so you can regroup in seconds without re-reading any tool output:
 
 ```bash
-eukscape report results/merged/ --out results/report/ --group-by depth_zone
+eukscape report results/merged/ --out results/report/ --group-by season
 ```
 
 To add a new grouping column, add it to `samples.tsv`, re-run `merge` (seconds) and then `report`. To group

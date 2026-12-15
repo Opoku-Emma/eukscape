@@ -75,7 +75,7 @@ warning.
 
 **What is skipped.** Hidden folders (`.git`, `.snakemake`, ...) and folders a resumable pipeline leaves behind
 (names ending in `.inprogress` or containing `.failed_`). An empty file is used only if it is a sample's only
-candidate, so a sample with zero predicted proteins still gets a row.
+candidate, so a sample with zero predicted proteins still gets a row, and `validate` then reports it.
 
 ### When a sample has no file, or two
 
@@ -129,7 +129,7 @@ The sheet is a plain TSV with a header row:
 | `input_bp` | no | Total bp of the sequence MetaEuk searched, for proteins per Mb. |
 | `contigs` | no | FASTA of that sequence; its bp are counted when `input_bp` is empty. |
 | `protein_groups` | no | Per-sample `protein_id → group` table (see [Grouping samples and proteins](grouping.md)). |
-| `gff` | no | MetaEuk GFF. Accepted but not used yet. |
+| `gff` | no | MetaEuk GFF. Accepted and ignored. |
 | anything else | no | Sample metadata, usable with `--group-by`, except the names EukScape writes itself (below). |
 
 ### Rules

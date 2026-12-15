@@ -144,3 +144,16 @@ def test_new_version_redoes_tally(one_sample, tmp_path, capsys):
     capsys.readouterr()
     run_tally(samples, out, TallyConfig())
     assert "skipped" not in capsys.readouterr().out
+
+
+def test_failed_retally_is_missing_not_stale(one_sample, tmp_path):
+    """After a failed re-tally the old counts must not reach merge: the sample is missing instead."""
+    from eukscape.merge import run_merge
+
+    sheet, files = one_sample
+    samples, out = read_sheet(sheet), tmp_path / "tallies"
+    assert run_tally(samples, out, TallyConfig()) == []
+    files["eggnog"].write_text("## emapper-2.1.12\n#query\tCOG_category\n")  # cut off: no footer
+    assert run_tally(samples, out, TallyConfig()) == ["S1"]
+    with pytest.raises(InputError, match="no complete tally"):
+        run_merge(samples, out, tmp_path / "merged")

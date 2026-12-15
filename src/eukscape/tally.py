@@ -82,6 +82,8 @@ def _groups(sample: Sample, groups_path: Path | None, proteins: pl.DataFrame) ->
         table = pl.read_csv(source, separator="\t", infer_schema=False)
     elif groups_path is not None:
         source = groups_path
+        if "sample_id" not in pl.read_csv(source, separator="\t", n_rows=0).columns:
+            raise InputError(f"{source}: needs columns sample_id, protein_id and group")
         table = (pl.scan_csv(source, separator="\t", infer_schema=False)
                  .filter(pl.col("sample_id") == sample.sample_id).collect())
     else:
@@ -258,6 +260,8 @@ def tally_one(sample: Sample, out_dir: Path, config: TallyConfig, groups_path: P
     """(sample_id, outcome message) for one sample; input errors are returned, not raised, so the rest go on."""
     if not force and is_current(sample, out_dir, config, groups_path):
         return sample.sample_id, "skipped (up to date)"
+    # Remove the old tally first: if this attempt fails, merge must see the sample as missing, not reuse stale counts.
+    paths(out_dir, sample.sample_id)[1].unlink(missing_ok=True)
     try:
         tally, info = tally_sample(sample, config, groups_path)
     except InputError as error:

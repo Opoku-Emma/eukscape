@@ -16,7 +16,7 @@ version = ".".join(__version__.split(".")[:2])
 ## === END: Project === ##
 
 ## === START: Build === ##
-extensions = ["myst_parser", "sphinx.ext.githubpages"]
+extensions = ["myst_parser"]
 source_suffix = {".md": "markdown"}
 # README.md is the GitHub front page, included by index.md rather than built on its own.
 exclude_patterns = ["_build", "README.md"]

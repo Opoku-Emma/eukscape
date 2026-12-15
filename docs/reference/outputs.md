@@ -110,7 +110,7 @@ For `cog`, `ko`, `cazy_family` and `cazy_class`, one row per group and feature p
 | `name` | COG category name, KO gene name, or CAZy class name (blank where none) |
 | `proteins` | proteins with the feature, summed over the group |
 | `per_1000` | pooled rate: 1000 × proteins / proteins of the samples that had the input |
-| `pct_of_annotated` | % of the group's proteins that have any feature of this kind (e.g. any COG) |
+| `pct_of_annotated` | proteins with this feature as % of the group's proteins with any feature of this kind (e.g. % of COG-assigned proteins) |
 | `samples_present` | samples with at least one such protein |
 | `samples_with_input` | samples that had the tool's output |
 | `prevalence_pct` | 100 × samples_present / samples_with_input |

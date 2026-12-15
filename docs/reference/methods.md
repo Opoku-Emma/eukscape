@@ -57,7 +57,7 @@ The default exon edges are a judgement about fungal gene structure, not taken fr
 
 | bin | why it is separate |
 |---|---|
-| `1` | Single- against multi-exon is the clearest split in fungi: yeasts and many marine fungi are mostly intronless, filamentous fungi are not. Genes cut at a contig edge also often come out as one exon. |
+| `1` | Single- against multi-exon is the clearest split in fungi: yeasts are largely intronless, filamentous fungi are not. Genes cut at a contig edge also often come out as one exon. |
 | `2-3` | The typical fungal gene: most fungal genomes average about one or two introns per gene, so this bin usually holds the largest share. |
 | `4-9` | Intron-rich genes, common in some filamentous fungi. |
 | `>=10` | Rare in fungi. A large share points to intron-rich eukaryotes (some protists, animals) in the sample, or to MetaEuk merging neighbouring genes. |

@@ -24,7 +24,7 @@ TOOL_COLUMNS = ("dbCAN_hmm", "HMMER", "dbCAN_sub", "eCAMI", "Hotpep", "DIAMOND")
 def header(path: Path) -> list[str]:
     """Column names from the first line (plain or gzipped)."""
     with (gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)) as handle:
-        return handle.readline().rstrip("\n").split("\t")
+        return handle.readline().rstrip("\r\n").split("\t")
 
 
 def detect(path: Path) -> str:

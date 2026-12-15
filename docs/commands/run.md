@@ -18,25 +18,25 @@ usage: eukscape run [-h] --out OUT [--protein-groups PROTEIN_GROUPS] [--length-b
                     sheet
 
 positional arguments:
-  sheet
+  sheet                 sample sheet (TSV)
 
 options:
   -h, --help            show this help message and exit
-  --out OUT
+  --out OUT             folder for tallies/, merged/ and report/
   --protein-groups PROTEIN_GROUPS
-                        TSV sample_id, protein_id, group for all samples
+                        TSV with columns sample_id, protein_id, group, for all samples at once
   --length-bins LENGTH_BINS
-                        length bin edges in aa
+                        protein length bin edges in aa, comma-separated (default: 100,300,1000)
   --exon-bins EXON_BINS
-                        exons-per-protein bin edges
+                        exons-per-protein bin edges, comma-separated (default: 2,4,10)
   --dbcan-min-tools DBCAN_MIN_TOOLS
-                        run_dbcan v4 only: tools that must agree
-  --jobs JOBS           samples tallied in parallel
+                        run_dbcan 4 only: tools that must report a family (default: 2)
+  --jobs JOBS           samples tallied in parallel (default: 1)
   --group-by GROUP_BY   sample column or protein_group; repeatable
-  --top TOP             features shown per chart and table
+  --top TOP             features shown per chart and table (default: 20)
   --min-proteins MIN_PROTEINS
-                        smallest sample or group used for rates
-  --format FORMAT       chart formats, comma-separated
+                        smallest sample or group used for rates and drawn in charts (default: 100)
+  --format FORMAT       chart formats, comma-separated, from svg, pdf, png (default: svg,pdf)
 ```
 <!-- /usage -->
 

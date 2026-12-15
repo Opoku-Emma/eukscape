@@ -44,7 +44,7 @@ This gives, per sample:
 S1/
 ├── predsResults.fas             MetaEuk proteins (EukScape reads this)
 ├── predsResults.codon.fas       MetaEuk coding sequences (not used)
-├── predsResults.gff             MetaEuk GFF (accepted, not used yet)
+├── predsResults.gff             MetaEuk GFF (accepted and ignored)
 ├── S1.emapper.annotations       eggNOG-mapper (EukScape reads this)
 ├── S1.emapper.hits, ...         not used
 └── dbcan/
@@ -99,8 +99,8 @@ the yield is per Mb of sequence MetaEuk actually saw. Samples with neither are l
 
 ## Compressed files
 
-The MetaEuk FASTA, the contig FASTA and the eggNOG-mapper annotations may be gzipped (names ending in `.gz`). The
-run_dbcan overview must be plain text.
+The MetaEuk FASTA, the contig FASTA, the eggNOG-mapper annotations and the run_dbcan overview may all be gzipped
+(names ending in `.gz`).
 
 ## Supported versions
 

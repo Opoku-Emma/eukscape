@@ -59,8 +59,8 @@ lint = "ruff check src tests docs/update_embeds.py"
 # Rewrite the generated blocks in docs/ (command --help text, the example Slurm script) after changing either.
 embeds = "python docs/update_embeds.py"
 
-# Documentation: published on GitHub Pages by .github/workflows/docs.yml (.readthedocs.yaml is kept for a later
-# move to Read the Docs).
+# Documentation: the website build of docs/ (.github/workflows/docs.yml checks it on every push; .readthedocs.yaml
+# can publish it later).
 [tool.pixi.feature.docs.dependencies]
 sphinx = ">=7"
 sphinx_rtd_theme = ">=2"

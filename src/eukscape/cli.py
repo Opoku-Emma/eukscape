@@ -1,4 +1,4 @@
-"""Command line: eukscape sheet | validate | tally | merge | report | run.
+"""EukScape: dataset-level summaries of MetaEuk, eggNOG-mapper and run_dbcan output across many samples.
 Input problems are printed as one "error:" message without a traceback; the exit status is 1."""
 
 import argparse
@@ -12,8 +12,8 @@ from eukscape.errors import InputError
 from eukscape.merge import run_merge
 from eukscape.parsers import dbcan, eggnog, metaeuk
 from eukscape.report import build_report
-from eukscape.sheet import read_sheet, shard
-from eukscape.tally import TallyConfig, bin_labels, run_tally
+from eukscape.sheet import metadata_columns, read_sheet, shard
+from eukscape.tally import READ_ERRORS, TallyConfig, bin_labels, run_tally
 
 
 ## === START: Helpers === ##
@@ -29,9 +29,26 @@ def tally_config(args) -> TallyConfig:
     """TallyConfig from the parsed options, bins checked before any sample is read."""
     config = TallyConfig(length_edges=args.length_bins, exon_edges=args.exon_bins,
                          dbcan_min_tools=args.dbcan_min_tools)
+    if config.dbcan_min_tools < 1:
+        raise InputError(f"--dbcan-min-tools {config.dbcan_min_tools}: must be 1 or more")
+    if args.jobs < 1:
+        raise InputError(f"--jobs {args.jobs}: must be 1 or more")
     bin_labels(config.length_edges)
     bin_labels(config.exon_edges)
     return config
+
+
+def check_group_by(samples, group_by: list[str], protein_groups: Path | None) -> None:
+    """Stop before any tallying when a --group-by value cannot work, rather than after it (run)."""
+    usable = metadata_columns(samples)
+    for column in group_by:
+        if column == "protein_group":
+            if protein_groups is None and not any(s.protein_groups for s in samples):
+                raise InputError("--group-by protein_group: no protein groups given (a protein_groups column in "
+                                 "the sheet, or --protein-groups)")
+        elif column not in usable:
+            raise InputError(f"--group-by {column}: not a sample sheet column; choose from protein_group"
+                             + "".join(f", {c}" for c in usable))
 ## === END: Helpers === ##
 
 
@@ -63,9 +80,16 @@ def cmd_validate(args) -> int:
     samples = read_sheet(args.sheet)
     seen, problems = Counter(), []
     for s in samples:
-        records = metaeuk.fasta_lengths(s.metaeuk_fasta)
-        first = next(records, None)
-        records.close()
+        try:
+            records = metaeuk.fasta_lengths(s.metaeuk_fasta)
+            first = next(records, None)
+            records.close()
+        except InputError as error:
+            problems.append(f"{s.sample_id}: {error}")
+            continue
+        except READ_ERRORS as error:
+            problems.append(f"{s.sample_id}: {s.metaeuk_fasta} could not be read ({type(error).__name__}: {error})")
+            continue
         if first is None:
             problems.append(f"{s.sample_id}: {s.metaeuk_fasta} has no proteins")
         elif metaeuk.exons_from_header(first[0]) is None:
@@ -81,6 +105,8 @@ def cmd_validate(args) -> int:
                 seen[f"{name} {detect(path)}"] += 1
             except InputError as error:
                 problems.append(f"{s.sample_id}: {error}")
+            except READ_ERRORS as error:
+                problems.append(f"{s.sample_id}: {path} could not be read ({type(error).__name__}: {error})")
         if s.input_bp is None and s.contigs is None:
             seen["no input_bp or contigs (left out of the yield chart)"] += 1
     print(f"{len(samples):,} samples in {args.sheet}")
@@ -94,6 +120,8 @@ def cmd_validate(args) -> int:
 def cmd_tally(args) -> int:
     """Tally the selected samples."""
     config = tally_config(args)
+    if args.protein_groups is not None and not args.protein_groups.is_file():
+        raise InputError(f"--protein-groups {args.protein_groups}: file not found")
     samples = read_sheet(args.sheet)
     if args.sample:
         unknown = set(args.sample) - {s.sample_id for s in samples}
@@ -128,6 +156,7 @@ def cmd_report(args) -> int:
 def cmd_run(args) -> int:
     """tally, merge and report in one go on this machine."""
     out = args.out
+    check_group_by(read_sheet(args.sheet), args.group_by, args.protein_groups)
     args.sample, args.shard, args.force, args.out = None, None, False, out / "tallies"
     if cmd_tally(args):
         return 1
@@ -141,19 +170,25 @@ def cmd_run(args) -> int:
 ## === START: Parser === ##
 def add_tally_options(p: argparse.ArgumentParser) -> None:
     """Options shared by tally and run."""
-    p.add_argument("--protein-groups", type=Path, help="TSV sample_id, protein_id, group for all samples")
-    p.add_argument("--length-bins", type=edges, default=(100, 300, 1000), help="length bin edges in aa")
-    p.add_argument("--exon-bins", type=edges, default=(2, 4, 10), help="exons-per-protein bin edges")
-    p.add_argument("--dbcan-min-tools", type=int, default=2, help="run_dbcan v4 only: tools that must agree")
-    p.add_argument("--jobs", type=int, default=1, help="samples tallied in parallel")
+    p.add_argument("--protein-groups", type=Path,
+                   help="TSV with columns sample_id, protein_id, group, for all samples at once")
+    p.add_argument("--length-bins", type=edges, default=(100, 300, 1000),
+                   help="protein length bin edges in aa, comma-separated (default: 100,300,1000)")
+    p.add_argument("--exon-bins", type=edges, default=(2, 4, 10),
+                   help="exons-per-protein bin edges, comma-separated (default: 2,4,10)")
+    p.add_argument("--dbcan-min-tools", type=int, default=2,
+                   help="run_dbcan 4 only: tools that must report a family (default: %(default)s)")
+    p.add_argument("--jobs", type=int, default=1, help="samples tallied in parallel (default: %(default)s)")
 
 
 def add_report_options(p: argparse.ArgumentParser) -> None:
     """Options shared by report and run."""
     p.add_argument("--group-by", action="append", default=[], help="sample column or protein_group; repeatable")
-    p.add_argument("--top", type=int, default=20, help="features shown per chart and table")
-    p.add_argument("--min-proteins", type=int, default=100, help="smallest sample or group used for rates")
-    p.add_argument("--format", default="svg,pdf", help="chart formats, comma-separated")
+    p.add_argument("--top", type=int, default=20, help="features shown per chart and table (default: %(default)s)")
+    p.add_argument("--min-proteins", type=int, default=100,
+                   help="smallest sample or group used for rates and drawn in charts (default: %(default)s)")
+    p.add_argument("--format", default="svg,pdf",
+                   help="chart formats, comma-separated, from svg, pdf, png (default: %(default)s)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -173,12 +208,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_sheet)
 
     p = sub.add_parser("validate", help="check the sample sheet and detected file formats")
-    p.add_argument("sheet", type=Path)
+    p.add_argument("sheet", type=Path, help="sample sheet (TSV) to check")
     p.set_defaults(func=cmd_validate)
 
     p = sub.add_parser("tally", help="reduce samples to count tables")
-    p.add_argument("sheet", type=Path)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("sheet", type=Path, help="sample sheet (TSV)")
+    p.add_argument("--out", type=Path, required=True, help="folder for the per-sample tallies")
     which = p.add_mutually_exclusive_group()
     which.add_argument("--sample", action="append", help="sample_id to tally; repeatable")
     which.add_argument("--shard", help="K/N: the K-th of N contiguous blocks of rows (e.g. a Slurm array task)")
@@ -187,21 +222,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_tally)
 
     p = sub.add_parser("merge", help="combine tallies into matrices and a per-sample summary")
-    p.add_argument("sheet", type=Path)
-    p.add_argument("--tallies", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("sheet", type=Path, help="sample sheet (TSV) the tallies were made from")
+    p.add_argument("--tallies", type=Path, required=True, help="folder written by tally")
+    p.add_argument("--out", type=Path, required=True, help="folder for the merged tables")
     p.add_argument("--allow-missing", action="store_true", help="merge even if some samples have no tally")
     p.set_defaults(func=cmd_merge)
 
     p = sub.add_parser("report", help="statistics, charts and report from a merge directory")
-    p.add_argument("merged", type=Path)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("merged", type=Path, help="folder written by merge")
+    p.add_argument("--out", type=Path, required=True, help="folder for the report, tables and charts")
     add_report_options(p)
     p.set_defaults(func=cmd_report)
 
     p = sub.add_parser("run", help="tally, merge and report on one machine")
-    p.add_argument("sheet", type=Path)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("sheet", type=Path, help="sample sheet (TSV)")
+    p.add_argument("--out", type=Path, required=True, help="folder for tallies/, merged/ and report/")
     add_tally_options(p)
     add_report_options(p)
     p.set_defaults(func=cmd_run)

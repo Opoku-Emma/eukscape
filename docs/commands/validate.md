@@ -13,7 +13,7 @@ eukscape validate samples.tsv
 usage: eukscape validate [-h] sheet
 
 positional arguments:
-  sheet
+  sheet       sample sheet (TSV) to check
 
 options:
   -h, --help  show this help message and exit
@@ -33,9 +33,10 @@ options:
 - **Empty files**: a 0-byte eggNOG-mapper or run_dbcan file is a problem (a killed job), not "no hits".
 - **Input size**: samples with neither `input_bp` nor `contigs`, which will be left out of the yield chart.
 
-It reads only the first lines of each file (and the last few of an eggNOG-mapper file), so it takes seconds for
-thousands of samples. It does not check that annotation IDs match the FASTA, or that a gzipped file decompresses to
-the end; `tally` does both, since it has to read every line anyway.
+It reads only the first lines of each file, and the end of each eggNOG-mapper file (all of it when gzipped, as a
+gzipped file cannot be read from the end), so it takes seconds for thousands of samples. It does not check that
+annotation IDs match the FASTA, or that a gzipped FASTA decompresses to the end; `tally` does both, since it has to
+read every line anyway.
 
 ## Output
 
@@ -44,10 +45,10 @@ A count of what was detected, then any problems:
 ```text
 300 samples in samples.tsv
       300  MetaEuk FASTA, MetaEuk headers
-        4  run_dbcan: not given
-      296  run_dbcan 5
       300  eggNOG-mapper 2.1
-problem: S17: runs/S17/S17.emapper.annotations: no '## N queries scanned' line at the end, so the file is incomplete (a killed or still-running eggNOG-mapper job); rerun it
+      296  run_dbcan 5
+        4  run_dbcan: not given
+problem: S17: /data/study/runs/S17/S17.emapper.annotations: no '## N queries scanned' line at the end, so the file is incomplete (a killed or still-running eggNOG-mapper job); rerun it
 ```
 
 ## Exit status

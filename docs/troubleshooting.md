@@ -6,6 +6,15 @@ common ones, what causes them and how to fix them. A Python traceback means a bu
 
 ## The sample sheet
 
+**`sample sheet not found`**
+
+The path is wrong, or relative to a different folder than you think. Use the path printed by `eukscape sheet`.
+
+**`not UTF-8 text; save it as UTF-8`**
+
+The sheet was saved in an older encoding, which Excel does for "Text (tab-delimited)". Save it as "UTF-8
+tab-delimited" (or "Unicode text"), or convert it with `iconv -f latin1 -t utf-8 old.tsv > samples.tsv`.
+
 **`missing column(s) sample_id, metaeuk_fasta`**
 
 The sheet has no header row, or is comma- rather than tab-separated. Every sheet needs a tab-separated header

@@ -33,9 +33,9 @@ def header(path: Path) -> list[str]:
     with _open(path) as handle:
         for line in handle:
             if line.startswith("#query"):
-                return line.rstrip("\n").split("\t")
+                return line.rstrip("\r\n").split("\t")
             if not line.startswith("#"):
-                return line.rstrip("\n").split("\t")
+                return line.rstrip("\r\n").split("\t")
     return []
 
 

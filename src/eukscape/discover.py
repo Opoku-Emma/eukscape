@@ -74,10 +74,13 @@ def read_metadata(path: Path) -> Metadata:
     path = Path(path)
     if not path.is_file():
         raise InputError(f"{path}: metadata file not found")
-    with open(path, newline="", encoding="utf-8-sig") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        columns = list(reader.fieldnames or [])
-        rows = [{c: (row.get(c) or "").strip() for c in columns} for row in reader]
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            columns = list(reader.fieldnames or [])
+            rows = [{c: (row.get(c) or "").strip() for c in columns} for row in reader]
+    except UnicodeDecodeError:
+        raise InputError(f"{path}: not UTF-8 text; save it as UTF-8 (in Excel: \"UTF-8 tab-delimited\")") from None
     if "sample_id" not in columns:
         raise InputError(f"{path}: no sample_id column (the first line must be a tab-separated header)")
     problems, seen = [], set()
