@@ -1,7 +1,6 @@
 # eukscape run
 
-Runs `tally`, `merge` and `report` one after another on one machine. Use it for datasets small enough to tally in
-one sitting (up to a few hundred samples with `--jobs`); use a cluster array for more ([Running on a cluster](../guide/cluster.md)).
+Runs [tally](tally.md), [merge](merge.md) and [report](report.md) in one go on one machine.
 
 ```bash
 eukscape run samples.tsv --out results/ --jobs 8 --group-by site
@@ -40,26 +39,17 @@ options:
 ```
 <!-- /usage -->
 
-## What it does
+## Notes
 
-```text
-eukscape tally  SHEET --out OUT/tallies  [tally options]
-eukscape merge  SHEET --tallies OUT/tallies --out OUT/merged
-eukscape report OUT/merged --out OUT/report  [report options]
-```
-
-It takes the options of [eukscape tally](tally.md) and [eukscape report](report.md). If any sample fails to tally, `run` stops before merging
-and lists the failures; fix them and run it again (samples already tallied are skipped).
+- If a sample fails, `run` stops before merging and lists the failures. Fix them and run the same command again;
+  finished samples are skipped.
+- For many hundreds of samples, use a [cluster array](../guide/cluster.md) instead.
 
 ## Output
 
 ```text
-OUT/
+results/
 ├── tallies/
 ├── merged/
 └── report/
 ```
-
-## Exit status
-
-0 on success; 1 if any sample failed to tally or any step hit an input problem.

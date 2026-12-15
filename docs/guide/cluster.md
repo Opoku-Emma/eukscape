@@ -1,13 +1,11 @@
 # Running on a cluster
 
-For a few dozen samples, `eukscape run --jobs N` on one machine is enough. For hundreds or thousands, run `tally` as a
-job array, then `merge` and `report` once. Only `tally` reads the full input files (about a second per sample on one
-core); every other step takes seconds.
+For large studies, run `tally` as a job array, then `merge` and `report` once. `eukscape tally --shard K/N` processes
+the K-th of N blocks of samples.
 
-## The array script
+## Slurm example
 
-`tally --shard K/N` takes the K-th of N contiguous blocks of rows of the sheet (K from 1), so array task K of N runs
-`--shard K/N`. [examples/slurm_tally.sh](../../examples/slurm_tally.sh) does this:
+[examples/slurm_tally.sh](../../examples/slurm_tally.sh) is an array script for `tally`:
 
 <!-- include: examples/slurm_tally.sh (written by docs/update_embeds.py; do not edit by hand) -->
 ```bash
@@ -39,26 +37,26 @@ eukscape tally "$SHEET" --out "$OUT" --shard "$K/$N"
 ```
 <!-- /include -->
 
-## A complete run
+Submit it from the folder that holds `samples.tsv`, with a job for the remaining steps:
 
 ```bash
-eukscape sheet metadata.tsv --out samples.tsv --metaeuk runs/ --eggnog runs/ --dbcan runs/
-eukscape validate samples.tsv
-
 mkdir -p logs
-jid=$(sbatch --parsable --array=1-40%10 examples/slurm_tally.sh samples.tsv tallies/)
+jid=$(sbatch --parsable --array=1-40%10 slurm_tally.sh samples.tsv tallies/)
 sbatch --dependency=afterok:$jid --mem=16G --time=01:00:00 --output=logs/report_%j.out \
     --wrap "eukscape merge samples.tsv --tallies tallies/ --out merged/ && \
             eukscape report merged/ --out report/ --group-by site"
 ```
 
-`tally` memory depends on the largest single sample, not
-on the number of samples; 8 GB is ample for typical metagenome assemblies.
+If some samples fail, fix them and submit the same array again. Finished samples are skipped.
 
-## Failures and resubmission
+## Resources
 
-- Resubmit the same array after a failure: `tally` skips samples whose tally is complete and up to date.
-- A sample with an input problem is printed as `[S1] FAILED: ...`. The task goes on with its other samples and exits
-  non-zero, so a merge job chained with `afterok` does not start.
-- `merge` lists every sample without a complete tally. Fix them and resubmit, or pass `--allow-missing` to merge the
-  rest.
+Measured on 300 samples (740,567 proteins), using one core:
+
+| step | time | peak memory |
+|---|---|---|
+| `tally` | 1 min per 75 samples | 220 MB |
+| `merge` | 5 s | 490 MB |
+| `report` (3 groupings) | 10 s | 435 MB |
+
+The memory `tally` needs depends on the largest sample, not on the number of samples.

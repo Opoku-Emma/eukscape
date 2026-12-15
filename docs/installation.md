@@ -1,45 +1,25 @@
 # Installation
 
-EukScape needs Python 3.10 or later. Its only runtime dependencies are [polars](https://pola.rs) (1.30 or later) and
-[matplotlib](https://matplotlib.org); both are installed automatically.
-
-Check your Python first with `python3 --version`.
-
-## From GitHub
+EukScape requires Python 3.10 or later.
 
 ```bash
 pip install git+https://github.com/Opoku-Emma/eukscape.git
-```
-
-or from a clone:
-
-```bash
-git clone https://github.com/Opoku-Emma/eukscape.git
-cd eukscape
-pip install .
-```
-
-The clone also gives you the example study in `examples/data/` (see the [Quick start](quickstart.md)); the one-line
-`pip install git+...` installs the command only.
-
-Check that it works:
-
-```bash
 eukscape --version
-eukscape --help
 ```
 
-## In a virtual environment
+[polars](https://pola.rs) and [matplotlib](https://matplotlib.org) are installed automatically.
 
-Install on a shared server or cluster:
+## In a separate environment
+
+With venv:
 
 ```bash
-python -m venv ~/envs/eukscape
+python3 -m venv ~/envs/eukscape
 source ~/envs/eukscape/bin/activate
 pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
-A conda or mamba environment works the same way:
+With conda or mamba:
 
 ```bash
 mamba create -n eukscape python=3.12
@@ -47,22 +27,28 @@ mamba activate eukscape
 pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
+## From source
 
-## What EukScape does not install
-
-EukScape summarises the output of MetaEuk, eggNOG-mapper and run_dbcan; it does not run them. Install those tools
-(and their databases) separately, following their own documentation. See [Preparing the inputs](guide/inputs.md) for how to run them so
-that EukScape can read their output.
-
-## For development
-
-The repository uses [pixi](https://pixi.sh) for a reproducible development environment:
+The repository includes the example study used in the [Quick start](quickstart.md).
 
 ```bash
 git clone https://github.com/Opoku-Emma/eukscape.git
 cd eukscape
-pixi install          # Python, polars, matplotlib, pytest, ruff
-pixi run test         # the test suite
-pixi run lint         # ruff
-pixi run docs         # build this documentation into docs/_build/html
+pip install .
+```
+
+## Other tools
+
+EukScape does not run MetaEuk, eggNOG-mapper or run_dbcan. Install them separately; see
+[Preparing the inputs](guide/inputs.md).
+
+## Development
+
+Development uses [pixi](https://pixi.sh):
+
+```bash
+pixi install
+pixi run test
+pixi run lint
+pixi run docs      # builds the website in docs/_build/html
 ```

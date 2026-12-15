@@ -43,7 +43,6 @@ reference/outputs
 reference/charts
 reference/methods
 reference/formats
-performance
 troubleshooting
 ```
 

@@ -1,69 +1,67 @@
 # Charts
 
-`report` draws each chart once per grouping folder (`dataset/`, `by_<column>/`), in each `--format`. One chart per
-file, sized for a journal page, with fonts embedded in PDF and text kept as text in SVG.
+`eukscape report` draws these charts for the whole dataset and for each grouping. Each chart is saved as a separate
+file in every `--format`, and its data are in the TSV tables of the same folder.
 
-## The charts
+The examples are from the synthetic study in the [Quick start](../quickstart.md), grouped by habitat with `--top 10`.
 
-| file | shows | drawn for |
-|---|---|---|
-| `coverage` | % of proteins with an eggNOG row, a COG category, a KO and a CAZy family, per group | all groupings |
-| `yield` | proteins against input size (Mb), one dot per sample, log–log, with the median yield as a line | sample groupings; needs `input_bp` or `contigs` |
-| `length_distribution` | share of proteins in each length bin, one 100 % bar per group | all |
-| `exon_distribution` | share of proteins in each exons-per-protein bin | all |
-| `cog_profile` | each COG category as % of COG-assigned proteins, per group | with eggNOG output |
-| `top_kos` | the top `--top` KOs per 1,000 proteins | with eggNOG output |
-| `cazy_classes` | CAZy classes (GH, GT, PL, CE, AA, CBM, other) per 1,000 proteins | with dbCAN output |
-| `cazy_families` | the top `--top` CAZy families per 1,000 proteins | with dbCAN output |
-| `prevalence_ko`, `prevalence_cazy_family` | each feature's prevalence (% of samples) against its pooled rate (log), one panel per group, the top 5 named | groups with ≥ 5 samples |
+## Annotation coverage
 
-## How charts adapt to the data
+`coverage`: the percentage of proteins with an eggNOG hit, a COG category, a KEGG ortholog and a CAZyme family.
 
-Charts choose their form from the number of groups and samples, so the same command gives readable charts for 3
-samples or 3,000.
+![Annotation coverage by habitat](../images/coverage.png)
 
-**Groups**
+## Yield
 
-- 1 group: plain bars. 2 to 4 groups: grouped bars. 5 or more: one bar panel per group, all on the same scale.
-- Scatter plots colour at most 3 groups. With more, they become one panel per group, with the other samples shown
-  in grey behind.
-- More than 8 groups: the 7 largest by protein count are drawn and the rest pooled as `other` (pooled exactly).
-- Groups with fewer than `--min-proteins` proteins are left out of the charts, and the report names them.
-- When one sample holds 25 % or more of a group's proteins, the report names the group: its pooled rates mostly
-  describe that sample (see [How the numbers are computed](methods.md)).
+`yield`: proteins predicted against input sequence, one dot per sample. The line is the median yield. Needs `contigs`
+or `input_bp`, and is not drawn for protein groups.
 
-**Samples**
+![Proteins predicted against input sequence](../images/yield.png)
 
-- Prevalence charts are drawn only for groups with at least 5 samples with that tool's output: with one or two
-  samples, every feature sits at 50 or 100 %.
-- Above 1,500 points in a panel (KO prevalence on a large study), dots are drawn small, translucent and without
-  outlines, so the densest region looks densest, and that layer is rasterised at 200 dpi inside the SVG and PDF so
-  the files stay small.
+## Protein length
 
-**Axes and labels**
+`length_distribution`: the share of proteins in each length bin. Set the bins with `--length-bins`.
 
-- Log axes use plain numbers (3,000, not 3 × 10³) and space their ticks to fit the panel: 1, 2, 3, 5 per decade over
-  a short range, fewer over many decades.
-- In small multiples, a panel with no panel beneath it keeps its own x-axis numbers and label.
-- A figure is widened when its title would not fit (a one-panel chart with a long title).
-- Point labels on prevalence charts are placed beside their point, on whichever side stays inside the panel, and
-  skipped where they would overlap another label.
-- COG charts leave out category S (function unknown), which is often a quarter or more of all COG assignments and
-  would flatten the axis; its share in every group is given in a note.
-- Long feature names are shortened with an ellipsis.
+![Protein length bins by habitat](../images/length_distribution.png)
 
-## Colours
+## Exons per protein
 
-- **Groups** use a fixed 8-colour categorical palette, in an order checked for colour-vision deficiency, and a group
-  keeps its colour in every chart of a grouping.
-- **Ordered bins** use a blue ramp from light to dark.
-- **Leftover groups** (`other`, `(no value)`, `(none)`) are grey.
+`exon_distribution`: the share of proteins in each exon-count bin. Set the bins with `--exon-bins`.
 
-## Using the charts
+![Exons per protein by habitat](../images/exon_distribution.png)
 
-- SVG for the web and for editing in Inkscape or Illustrator (text stays editable).
-- PDF for manuscripts (fonts embedded as TrueType).
-- PNG for slides and quick looks (`--format svg,pdf,png`).
+## COG categories
 
-Every chart has its numbers in a TSV in the same folder (`features_ko.tsv` behind `top_kos`, and so on), so you can
-redraw any of them your own way.
+`cog_profile`: each category as a percentage of the proteins with a COG category. Category S (function unknown) is
+given in a note instead of a bar.
+
+![COG categories by habitat](../images/cog_profile.png)
+
+## KEGG orthologs
+
+`top_kos`: the most common KOs, per 1,000 proteins. Set the number with `--top`.
+
+![Top KEGG orthologs by habitat](../images/top_kos.png)
+
+## CAZyme classes and families
+
+`cazy_classes`: CAZyme classes per 1,000 proteins.
+
+![CAZyme classes by habitat](../images/cazy_classes.png)
+
+`cazy_families`: the most common CAZyme families, per 1,000 proteins. Set the number with `--top`.
+
+![Top CAZyme families by habitat](../images/cazy_families.png)
+
+## Prevalence
+
+`prevalence_ko` and `prevalence_cazy_family`: the percentage of samples with each feature against its rate per 1,000
+proteins. The most common features are labelled. Drawn for groups with at least 5 samples.
+
+![CAZyme family prevalence by habitat](../images/prevalence_cazy_family.png)
+
+## Number of groups
+
+- With 5 or more groups, bar charts are split into one panel per group.
+- With more than 8 groups, the 7 largest are shown and the rest are combined as `other`.
+- Groups with fewer than `--min-proteins` proteins (default 100) are not shown. The report lists them.
