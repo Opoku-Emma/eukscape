@@ -36,9 +36,7 @@ cd eukscape
 pip install .
 ```
 
-PyPI and bioconda packages are planned for the first release. See
-[Installation](docs/installation.md) for virtual environments and
-development setup.
+See [Installation](docs/installation.md) for virtual environments and development setup.
 
 ## Quick start
 
