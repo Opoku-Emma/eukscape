@@ -18,9 +18,8 @@ version = ".".join(__version__.split(".")[:2])
 ## === START: Build === ##
 extensions = ["myst_parser", "sphinx.ext.githubpages"]
 source_suffix = {".md": "markdown"}
-# SPEC.md is the developer design record, not user documentation; README.md is the GitHub front page, included
-# by index.md rather than built on its own.
-exclude_patterns = ["_build", "SPEC.md", "README.md"]
+# README.md is the GitHub front page, included by index.md rather than built on its own.
+exclude_patterns = ["_build", "README.md"]
 # Pages are plain GitHub-flavoured Markdown so they read the same on GitHub (tests/test_docs.py checks this);
 # only $...$ maths needs an extension, and GitHub renders it too.
 myst_enable_extensions = ["dollarmath"]

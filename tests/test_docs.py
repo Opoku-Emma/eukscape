@@ -25,7 +25,7 @@ def embeds():
 
 ## === START: Tests === ##
 def test_pages_use_plain_markdown():
-    pages = [p for p in DOCS.rglob("*.md") if p.name not in ("index.md", "SPEC.md") and "_build" not in p.parts]
+    pages = [p for p in DOCS.rglob("*.md") if p.name != "index.md" and "_build" not in p.parts]
     found = {str(p.relative_to(DOCS)): SPHINX_ONLY.findall(p.read_text()) for p in pages}
     assert {page: hits for page, hits in found.items() if hits} == {}
 
