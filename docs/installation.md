@@ -27,9 +27,6 @@ eukscape --version
 eukscape --help
 ```
 
-PyPI (`pip install eukscape`) and bioconda (`conda install -c bioconda eukscape`) packages are planned for the
-first release.
-
 ## In a virtual environment
 
 On a shared server or cluster, install into your own environment rather than the system Python:
