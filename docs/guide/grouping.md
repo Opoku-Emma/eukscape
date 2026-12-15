@@ -70,8 +70,8 @@ eukscape report merged/ --out report/ --group-by protein_group
 
 ### What changes when proteins are grouped
 
-Protein groups mix inside samples, so charts that show one dot or one column per sample (the yield chart and the
-per-sample heatmaps) are not drawn for `protein_group`. Group-level tables and charts are. Prevalence then means
+Protein groups mix inside samples, so the yield chart, which shows one dot per sample, is not drawn for
+`protein_group`. Group-level tables and charts are. Prevalence then means
 "the share of samples in which this group of proteins has the feature".
 
 ## Many groups, small groups
@@ -79,7 +79,7 @@ per-sample heatmaps) are not drawn for `protein_group`. Group-level tables and c
 Tables always keep every group. Charts adapt:
 
 - **Small groups** (fewer proteins than `--min-proteins`, default 100) are left out of the charts, and the report
-  names them with their counts. Their rates are noise, and one of them would set a heatmap's colour scale.
+  names them with their counts. Their rates are noise, and one of them would stretch the axis for every other group.
 - **More than 8 groups**: the 7 largest by protein count are drawn and the rest pooled as `other`. Pooling uses
   the same exact merge rules as everything else.
 - **Prevalence charts** need at least 5 samples with that tool's output in a group.

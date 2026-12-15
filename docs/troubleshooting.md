@@ -139,9 +139,9 @@ Protein groups are counted at tally time. Add a `protein_groups` column (or `--p
 
 **A chart is missing**
 
-Charts are skipped when they would mislead: prevalence charts need at least 5 samples in a group, sample-level
-charts are not drawn for protein groups, sample heatmaps are skipped above 2,000 samples, and the yield chart
-needs `input_bp` or `contigs`. The report notes skipped prevalence charts and groups left out of charts.
+Charts are skipped when they would mislead: prevalence charts need at least 5 samples in a group, and the yield chart
+is not drawn for protein groups and needs `input_bp` or `contigs`. The report notes skipped prevalence charts and
+groups left out of charts.
 
 **A group is missing from a chart**
 

@@ -56,10 +56,9 @@ any group, plus (for the tables) the highest prevalence.
 
 **`--min-proteins N`**
 
-The smallest sample or group whose rates are trusted (default 100). It is used three ways:
+The smallest sample or group whose rates are trusted (default 100). It is used two ways:
 - per-sample rate quantiles (`rate_min` ... `rate_max`) use only samples with at least N proteins;
-- groups with fewer proteins are left out of the charts (the tables keep them, and the report names them);
-- per-sample heatmaps show only samples with at least N proteins.
+- groups with fewer proteins are left out of the charts (the tables keep them, and the report names them).
 
 In a sample with 20 proteins, one protein is 50 per 1,000; such rates swamp everything else.
 
@@ -76,7 +75,7 @@ report/
 ├── report.md            the same report as Markdown, with links to the SVGs
 ├── dataset/             all samples as one group
 │   ├── coverage.tsv, features_<kind>.tsv, top_<kind>.tsv, ...
-│   └── coverage.svg, cog_profile.svg, heatmap_ko.svg, ...
+│   └── coverage.svg, cog_profile.svg, top_kos.svg, ...
 └── by_<column>/         the same, split by that column
 ```
 

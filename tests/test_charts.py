@@ -1,4 +1,4 @@
-"""charts: the layout helpers that adapt to the data (log tick density, point labels, heatmap colour cap).
+"""charts: the layout helpers that adapt to the data (log tick density, point labels, figure width, panel labels).
 These are the parts that broke on 300 real samples, where the fixtures' small ranges looked fine."""
 
 import matplotlib
@@ -44,15 +44,6 @@ def test_point_labels_stay_inside_and_apart():
     plt.close(fig)
 
 
-def test_sample_heatmap_caps_extreme_cells(tmp_path):
-    samples = [f"S{i}" for i in range(200)]
-    rows = [(s, "K1", 1.0 + i % 10) for i, s in enumerate(samples)] + [("S0", "K1", 500.0)]
-    rates = pl.DataFrame(rows[1:], schema=["sample_id", "feature", "rate"], orient="row")
-    paths = charts.sample_heatmap(rates, samples, {s: "all" for s in samples}, ["K1"], {}, ["all"],
-                                  {"all": "#2a78d6"}, "t", "s", tmp_path / "h", ("svg",))
-    assert paths and "capped at" in paths[0].read_text()
-
-
 def test_long_title_widens_figure():
     from eukscape import style
 
@@ -80,3 +71,15 @@ def test_panels_above_an_empty_slot_keep_x_labels(tmp_path, monkeypatch):
     axes = captured["axes"]
     # 6 panels in a 4 x 2 grid: panels 3 and 4 (top row, right) have nothing beneath them.
     assert axes[2].get_xlabel() and axes[3].get_xlabel() and not axes[0].get_xlabel()
+
+
+def test_many_groups_get_one_bar_panel_each(tmp_path):
+    groups = [f"g{i}" for i in range(6)]
+    values = pl.DataFrame([(g, f, 1.0 + i) for i, g in enumerate(groups) for f in ("K1", "K2")],
+                          schema=["group", "feature", "value"], orient="row")
+    paths = charts.feature_by_group(values, ["K1", "K2"], {}, groups, {g: "#2a78d6" for g in groups}, "t", "s",
+                                    "per 1,000 proteins", tmp_path / "f", ("svg",), note="a note")
+    text = paths[0].read_text()
+    assert all(f">{g}</text>" in text for g in groups) and "a note" in text
+    # Bars only: a heatmap would be an embedded image.
+    assert "<image" not in text

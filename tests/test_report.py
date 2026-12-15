@@ -12,7 +12,7 @@ def test_small_report(merged_groups, tmp_path):
     out = tmp_path / "report"
     md, page = build_report(merged_groups, out, ["basin", "protein_group"], 20, 1, ("svg",))
     for name in ("coverage", "cog_profile", "cazy_classes", "cazy_families", "top_kos", "length_distribution",
-                 "exon_distribution", "heatmap_ko", "yield"):
+                 "exon_distribution", "yield"):
         assert (out / "by_basin" / f"{name}.svg").is_file(), name
     # One sample per basin: prevalence would be meaningless, so it is not drawn and the report says why.
     assert not (out / "by_basin" / "prevalence_ko.svg").exists()
@@ -32,7 +32,7 @@ def test_many_samples_and_groups(tmp_path):
     out = tmp_path / "report"
     build_report(write_synthetic_merged(tmp_path / "m"), out, ["basin"], 15, 100, ("svg", "pdf"))
     folder = out / "by_basin"
-    for name in ("coverage", "cog_profile", "heatmap_ko", "prevalence_ko", "yield", "cazy_families"):
+    for name in ("coverage", "cog_profile", "prevalence_ko", "yield", "cazy_families"):
         assert (folder / f"{name}.svg").is_file() and (folder / f"{name}.pdf").is_file(), name
     # Ten basins: tables keep all ten, charts pool the smallest three into "other".
     assert pl.read_csv(folder / "coverage.tsv", separator="\t").height == 10

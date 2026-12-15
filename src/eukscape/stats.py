@@ -175,15 +175,6 @@ def top_features(table: pl.DataFrame, by: str, n: int) -> list[str]:
     """The n features with the highest `by` in any group, ties broken by name."""
     best = table.group_by("feature").agg(pl.col(by).max()).sort([by, "feature"], descending=[True, False])
     return best.head(n)["feature"].to_list()
-
-
-def sample_rates(grouped: pl.DataFrame, kind: str, features: list[str]) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """(samples with the input: sample_id, group, proteins; their per-1,000 rates of `features`)."""
-    eligible = _eligible(grouped, INPUT_OF[kind])
-    rates = (grouped.filter((pl.col("kind") == kind) & pl.col("feature").is_in(features))
-             .join(eligible, on=KEYS, how="inner")
-             .select(*KEYS, "feature", (1000 * pl.col("value") / pl.col("proteins")).alias("rate")))
-    return eligible, rates
 ## === END: Feature statistics === ##
 
 

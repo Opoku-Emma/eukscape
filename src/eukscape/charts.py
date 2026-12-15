@@ -1,12 +1,11 @@
 """The report's charts, one per file, drawn from stats tables with the shared style.
-The form follows the counts: bars for few groups, heatmaps for many, small multiples where a scatter needs colour."""
+The form follows the counts: shared axes for few groups, small multiples (one panel per group) for many."""
 
 import math
 import textwrap
 from pathlib import Path
 
 import polars as pl
-from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
@@ -15,9 +14,7 @@ from eukscape import style
 ## === START: Layout rules === ##
 MAX_GROUPS = 8
 GROUPED_BARS_MAX = 4
-SAMPLE_LABELS_MAX = 60
-GROUPS_ONLY_ABOVE_SAMPLES = 2000
-HEATMAP_CAP_QUANTILE = 0.99
+PANEL_COLUMNS = 4
 # Above this many points in a panel, dots are drawn small, translucent and without edges (white edges on dense
 # clusters make the densest region look empty) and rasterised, so the SVG stays small.
 DENSE_POINTS = 1500
@@ -57,6 +54,13 @@ def _dots(n: int, size: float) -> dict:
     if n > DENSE_POINTS:
         return {"s": size * 0.4, "alpha": 0.35, "linewidths": 0, "rasterized": True}
     return {"s": size, "alpha": 0.75, "edgecolors": style.BACKGROUND, "linewidths": 0.6}
+
+
+def _corner_note(fig, note: str | None) -> None:
+    """Small text in the figure's bottom right corner, if there is any."""
+    if note:
+        fig.text(1 - 0.12 / fig.get_figwidth(), 0.08 / fig.get_figheight(), note, ha="right", va="bottom",
+                 fontsize=7.5, color=style.INK_SECONDARY)
 
 
 def _swatches(groups: list[str], colors: dict[str, str]) -> list[Patch]:
@@ -140,14 +144,15 @@ def coverage_bars(cov: pl.DataFrame, groups: list[str], colors: dict[str, str], 
 def feature_by_group(values: pl.DataFrame, features: list[str], labels: dict[str, str], groups: list[str],
                      colors: dict[str, str], title: str, subtitle: str, xlabel: str, out_base: Path,
                      formats: tuple[str, ...], note: str | None = None) -> list[Path]:
-    """Features x groups (values: group, feature, value): bars for one group, grouped bars up to four, a heatmap
-    above that."""
+    """Features x groups (values: group, feature, value): bars for one group, grouped bars up to four, one
+    panel per group above that."""
     if not features:
         return []
     table = {(g, f): v for g, f, v in values.select("group", "feature", "value").iter_rows()}
     names = [short(labels.get(f, f)) for f in features]
     if len(groups) > GROUPED_BARS_MAX:
-        return _group_heatmap(table, features, names, groups, title, subtitle, xlabel, out_base, formats, note)
+        return _group_panels(table, features, names, groups, colors, title, subtitle, xlabel, out_base, formats,
+                             note)
     n_g = len(groups)
     row = 0.24 if n_g == 1 else 0.13 * n_g + 0.1
     left = _left_margin(names)
@@ -169,83 +174,42 @@ def feature_by_group(values: pl.DataFrame, features: list[str], labels: dict[str
     style.tidy(ax, "x")
     if n_g > 1:
         _legend_above(ax, _swatches(groups, colors))
-    if note:
-        fig.text(1 - 0.12 / fig.get_figwidth(), 0.08 / fig.get_figheight(), note, ha="right", va="bottom",
-                 fontsize=7.5, color=style.INK_SECONDARY)
+    _corner_note(fig, note)
     return style.save(fig, out_base, formats)
 
 
-def _group_heatmap(table, features, names, groups, title, subtitle, xlabel, out_base, formats, note) -> list[Path]:
-    """Features x groups as a heatmap on the sequential ramp, for more groups than bars can carry."""
-    matrix = [[table.get((g, f), 0.0) or 0.0 for g in groups] for f in features]
-    left = _left_margin(names)
-    width = left + 0.5 * len(groups) + 1.6
-    bottom = 0.4 + 0.065 * max(len(short(g, 30)) for g in groups)
-    fig, ax = style.figure(max(width, 6), 1.1 + bottom + 0.24 * len(features), title, subtitle, left=left,
-                           right=max(width, 6) - left - 0.5 * len(groups), top=1.1, bottom=bottom)
-    image = ax.imshow(matrix, aspect="auto", cmap=style.sequential(), vmin=0, interpolation="nearest")
-    ax.set_yticks(range(len(features)), names)
-    ax.set_xticks(range(len(groups)), [short(g, 30) for g in groups], rotation=60, ha="right")
-    style.tidy(ax, "")
-    bar = fig.colorbar(image, ax=ax, fraction=0.04, pad=0.03)
-    bar.set_label(xlabel, **AXIS)
-    bar.outline.set_visible(False)
-    bar.ax.tick_params(labelsize=7.5, colors=style.INK_MUTED, labelcolor=style.INK_SECONDARY)
-    if note:
-        fig.text(0.12 / fig.get_figwidth(), 0.08 / fig.get_figheight(), note, fontsize=7.5,
-                 color=style.INK_SECONDARY)
+def _group_panels(table, features, names, groups, colors, title, subtitle, xlabel, out_base, formats,
+                  note) -> list[Path]:
+    """Small multiples for more groups than grouped bars can carry: one bar panel per group, all on one scale."""
+    cols = min(len(groups), PANEL_COLUMNS)
+    rows = math.ceil(len(groups) / cols)
+    left, panel_h, gap = _left_margin(names), 0.2 * len(features), 0.5
+    fig, axes = style.figure(left + 2.1 * cols + 0.3, 1.65 + rows * panel_h + (rows - 1) * gap, title, subtitle,
+                             left=left, top=1.0, bottom=0.65, nrows=rows, ncols=cols, sharex=True, sharey=True,
+                             squeeze=False)
+    flat = axes.ravel()
+    values = {g: [table.get((g, f), 0.0) or 0.0 for f in features] for g in groups}
+    for ax, group in zip(flat, groups):
+        ax.barh(range(len(features)), values[group], height=0.68, color=colors[group])
+        for y, x in enumerate(values[group]):
+            ax.text(x, y, f" {x:,.1f}", va="center", fontsize=6.5, color=style.INK_SECONDARY)
+        ax.set_title(short(group, 30), loc="left", fontsize=9, color=style.INK_PRIMARY)
+        style.tidy(ax, "x")
+    for ax in flat[len(groups):]:
+        ax.set_axis_off()
+    # Shared by every panel: names once, and room right of the longest bar for its value.
+    flat[0].set_yticks(range(len(features)), names)
+    flat[0].set_ylim(len(features) - 0.5, -0.5)
+    flat[0].set_xlim(0, 1.3 * max(max(v) for v in values.values()) or 1)
+    flat[0].locator_params(axis="x", nbins=4)
+    _bottom_labels(axes, len(groups), cols, xlabel)
+    fig.subplots_adjust(hspace=gap / panel_h, wspace=0.08)
+    _corner_note(fig, note)
     return style.save(fig, out_base, formats)
 ## === END: Features by group === ##
 
 
-## === START: Samples === ##
-def sample_heatmap(rates: pl.DataFrame, samples: list[str], sample_group: dict[str, str], features: list[str],
-                   labels: dict[str, str], groups: list[str], colors: dict[str, str], title: str, subtitle: str,
-                   out_base: Path, formats: tuple[str, ...]) -> list[Path]:
-    """Top features x samples (per 1,000 proteins), samples ordered by group, a group colour strip on top."""
-    if not features or not samples:
-        return []
-    value = {(s, f): r for s, f, r in rates.select("sample_id", "feature", "rate").iter_rows()}
-    matrix = [[value.get((s, f), 0.0) for s in samples] for f in features]
-    names = [short(labels.get(f, f)) for f in features]
-    left = _left_margin(names)
-    plot_w = min(12.0, max(3.0, 0.16 * len(samples)))
-    show_ids = len(samples) <= SAMPLE_LABELS_MAX
-    bottom = (0.35 + 0.06 * max(len(s) for s in samples)) if show_ids else 0.55
-    top = 1.45 if len(groups) > 1 else 1.0
-    height = top + 0.2 + bottom + 0.22 * len(features)
-    fig, ax = style.figure(left + plot_w + 1.4, height, title, subtitle, left=left, right=1.4, top=top + 0.2,
-                           bottom=bottom)
-    # A few extreme cells (a small sample where one protein is a large share) would turn the rest pale: the scale
-    # stops at the 99th percentile of the nonzero cells and the colour bar marks the cap.
-    nonzero = sorted(v for row in matrix for v in row if v > 0)
-    cap = nonzero[min(len(nonzero) - 1, int(HEATMAP_CAP_QUANTILE * len(nonzero)))] if nonzero else 1.0
-    capped = bool(nonzero) and nonzero[-1] > cap
-    image = ax.imshow(matrix, aspect="auto", cmap=style.sequential(), vmin=0, vmax=cap, interpolation="nearest")
-    ax.set_yticks(range(len(features)), names)
-    if show_ids:
-        ax.set_xticks(range(len(samples)), samples, rotation=90, fontsize=6.5)
-    else:
-        ax.set_xticks([])
-        ax.set_xlabel(f"{len(samples):,} samples, ordered by group", **AXIS)
-    style.tidy(ax, "")
-    bar = fig.colorbar(image, ax=ax, fraction=0.03, pad=0.02, extend="max" if capped else "neither")
-    bar.set_label(f"proteins per 1,000 (capped at {cap:,.3g})" if capped else "proteins per 1,000", **AXIS)
-    bar.outline.set_visible(False)
-    bar.ax.tick_params(labelsize=7.5, colors=style.INK_MUTED, labelcolor=style.INK_SECONDARY)
-    # Group strip: one cell per sample in its group colour, directly above the matrix (placed after the colour
-    # bar, which narrows the matrix).
-    box = ax.get_position()
-    strip = fig.add_axes([box.x0, box.y1 + 0.04 / height, box.width, 0.12 / height])
-    index = {g: i for i, g in enumerate(groups)}
-    strip.imshow([[index[sample_group[s]] for s in samples]], aspect="auto", interpolation="nearest",
-                  cmap=ListedColormap([colors[g] for g in groups]), vmin=0, vmax=max(len(groups) - 1, 1))
-    strip.set_axis_off()
-    if len(groups) > 1:
-        _legend_above(strip, _swatches(groups, colors), ncol=min(len(groups), 6))
-    return style.save(fig, out_base, formats)
-
-
+## === START: Prevalence === ##
 def prevalence_abundance(table: pl.DataFrame, groups: list[str], colors: dict[str, str], labels: dict[str, str],
                          title: str, subtitle: str, out_base: Path, formats: tuple[str, ...],
                          n_labels: int = 5) -> list[Path]:
@@ -278,7 +242,7 @@ def prevalence_abundance(table: pl.DataFrame, groups: list[str], colors: dict[st
         _label_points(ax, [(short(labels.get(f, f), 22), x, y) for f, x, y in
                            top.head(n_labels).select("feature", "prevalence_pct", "per_1000").iter_rows()])
     return style.save(fig, out_base, formats)
-## === END: Samples === ##
+## === END: Prevalence === ##
 
 
 ## === START: Distributions and yield === ##
@@ -350,9 +314,7 @@ def yield_scatter(points: pl.DataFrame, groups: list[str], colors: dict[str, str
     _bottom_labels(axes, len(panels), cols, "input sequence (Mb, log)")
     for ax in axes[:, 0]:
         ax.set_ylabel("proteins (log)", **AXIS)
-    note = f"grey line: median yield, {per_mb:,.0f} proteins per Mb"
-    fig.text(1 - 0.12 / fig.get_figwidth(), 0.08 / fig.get_figheight(), note, ha="right", va="bottom",
-             fontsize=7.5, color=style.INK_SECONDARY)
+    _corner_note(fig, f"grey line: median yield, {per_mb:,.0f} proteins per Mb")
     if len(panels) == 1 and len(groups) > 1:
         flat[0].legend(fontsize=7.5, frameon=False, labelcolor=style.INK_SECONDARY, loc="upper left")
     fig.subplots_adjust(hspace=0.35, wspace=0.08)

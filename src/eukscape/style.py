@@ -1,4 +1,4 @@
-"""One figure style for every chart: matplotlib settings, colour tokens, group / ordinal / sequential palettes and
+"""One figure style for every chart: matplotlib settings, colour tokens, group and ordinal palettes and
 SVG + PDF saving. Palette: the dataviz skill's validated reference instance (light mode; these are print figures)."""
 
 from pathlib import Path
@@ -7,7 +7,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 ## === START: Matplotlib settings === ##
 # TrueType fonts keep PDF labels copyable; SVG text stays text.
@@ -34,12 +33,11 @@ CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300",
 SCATTER_MAX = 3
 OTHER_COLOR = "#a9a7a0"
 BACKGROUND_POINTS = "#e1e0d9"
-# Blue, light to dark: the full range for heatmaps; from step 250 on for ordinal classes (2:1 against white).
-BLUE_RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf",
+# Blue, light to dark, for ordered classes (bins); the lightest step still has 2:1 contrast against white.
+BLUE_RAMP = ["#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf",
              "#1c5cab", "#184f95", "#104281", "#0d366b"]
-ORDINAL_START = 3
 # Fills on which a label reads better in near-black than white (light steps and yellow).
-DARK_LABEL_FILLS = {"#eda100", *BLUE_RAMP[:6]}
+DARK_LABEL_FILLS = {"#eda100", *BLUE_RAMP[:3]}
 
 
 def group_colors(groups: list[str], neutral: tuple[str, ...] = ("other", "(no value)", "(none)")) -> dict[str, str]:
@@ -53,17 +51,11 @@ def group_colors(groups: list[str], neutral: tuple[str, ...] = ("other", "(no va
 
 def ordinal(n: int) -> list[str]:
     """n ordered blue shades for ordered classes (bins), light to dark."""
-    steps = BLUE_RAMP[ORDINAL_START:]
-    if n > len(steps):
-        raise ValueError(f"at most {len(steps)} ordered classes")
+    if n > len(BLUE_RAMP):
+        raise ValueError(f"at most {len(BLUE_RAMP)} ordered classes")
     if n == 1:
-        return [steps[len(steps) // 2]]
-    return [steps[round(i * (len(steps) - 1) / (n - 1))] for i in range(n)]
-
-
-def sequential():
-    """Colormap for magnitudes (heatmaps): one hue, near-white to dark blue."""
-    return LinearSegmentedColormap.from_list("eukscape_blue", BLUE_RAMP)
+        return [BLUE_RAMP[len(BLUE_RAMP) // 2]]
+    return [BLUE_RAMP[round(i * (len(BLUE_RAMP) - 1) / (n - 1))] for i in range(n)]
 
 
 def label_ink(fill: str) -> str:

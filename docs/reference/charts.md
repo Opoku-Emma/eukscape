@@ -15,7 +15,6 @@ file, sized for a journal page, with fonts embedded in PDF and text kept as text
 | `top_kos` | the top `--top` KOs per 1,000 proteins | with eggNOG output |
 | `cazy_classes` | CAZy classes (GH, GT, PL, CE, AA, CBM, other) per 1,000 proteins | with dbCAN output |
 | `cazy_families` | the top `--top` CAZy families per 1,000 proteins | with dbCAN output |
-| `heatmap_ko`, `heatmap_cazy_family` | top features (rows) across individual samples (columns), ordered by group, with a group colour strip | sample groupings, up to 2,000 samples |
 | `prevalence_ko`, `prevalence_cazy_family` | each feature's prevalence (% of samples) against its pooled rate (log), one panel per group, the top 5 named | groups with ≥ 5 samples |
 
 ## How charts adapt to the data
@@ -25,7 +24,7 @@ samples or 3,000.
 
 **Groups**
 
-- 1 group: plain bars. 2 to 4 groups: grouped bars. 5 or more: a heatmap of features × groups.
+- 1 group: plain bars. 2 to 4 groups: grouped bars. 5 or more: one bar panel per group, all on the same scale.
 - Scatter plots colour at most 3 groups. With more, they become one panel per group, with the other samples shown
   in grey behind.
 - More than 8 groups: the 7 largest by protein count are drawn and the rest pooled as `other` (pooled exactly).
@@ -35,11 +34,6 @@ samples or 3,000.
 
 **Samples**
 
-- Sample heatmaps show only samples with at least `--min-proteins` proteins, ordered by group and then by protein
-  count. Sample names are shown up to 60 samples; above 2,000 samples the heatmaps are skipped (the group charts
-  carry the information).
-- A sample heatmap's colour scale stops at the 99th percentile of the nonzero cells, so a few extreme cells don't
-  wash out the rest. The colour bar then ends in an arrow and its label names the cap.
 - Prevalence charts are drawn only for groups with at least 5 samples with that tool's output: with one or two
   samples, every feature sits at 50 or 100 %.
 - Above 1,500 points in a panel (KO prevalence on a large study), dots are drawn small, translucent and without
@@ -62,7 +56,7 @@ samples or 3,000.
 
 - **Groups** use a fixed 8-colour categorical palette, in an order checked for colour-vision deficiency, and a group
   keeps its colour in every chart of a grouping.
-- **Heatmaps** use one blue sequential scale; **ordered bins** a blue ramp from light to dark.
+- **Ordered bins** use a blue ramp from light to dark.
 - **Leftover groups** (`other`, `(no value)`, `(none)`) are grey.
 
 ## Using the charts
