@@ -139,7 +139,7 @@ def cmd_run(args) -> int:
 
 
 ## === START: Parser === ##
-def add_tally_options(p) -> None:
+def add_tally_options(p: argparse.ArgumentParser) -> None:
     """Options shared by tally and run."""
     p.add_argument("--protein-groups", type=Path, help="TSV sample_id, protein_id, group for all samples")
     p.add_argument("--length-bins", type=edges, default=(100, 300, 1000), help="length bin edges in aa")
@@ -148,7 +148,7 @@ def add_tally_options(p) -> None:
     p.add_argument("--jobs", type=int, default=1, help="samples tallied in parallel")
 
 
-def add_report_options(p) -> None:
+def add_report_options(p: argparse.ArgumentParser) -> None:
     """Options shared by report and run."""
     p.add_argument("--group-by", action="append", default=[], help="sample column or protein_group; repeatable")
     p.add_argument("--top", type=int, default=20, help="features shown per chart and table")
