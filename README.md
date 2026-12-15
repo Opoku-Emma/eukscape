@@ -27,6 +27,15 @@ Requires Python ≥ 3.10; the only runtime dependencies are `polars` (≥ 1.30) 
 pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
+That installs the `eukscape` command only. To also get the example study in `examples/data/` (and the docs and
+tests), clone the repository and install from it:
+
+```bash
+git clone https://github.com/Opoku-Emma/eukscape.git
+cd eukscape
+pip install .
+```
+
 PyPI and bioconda packages are planned for the first release. See
 [Installation](docs/installation.md) for virtual environments and
 development setup.

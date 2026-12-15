@@ -17,6 +17,9 @@ cd eukscape
 pip install .
 ```
 
+The clone also gives you the example study in `examples/data/` (see the [Quick start](quickstart.md)); the one-line
+`pip install git+...` installs the command only.
+
 Check that it works:
 
 ```bash
