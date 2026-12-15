@@ -29,6 +29,7 @@ smartquotes = False
 ## === START: HTML === ##
 html_theme = "sphinx_rtd_theme"
 html_title = f"EukScape {release}"
+# Where the site is published (GitHub Pages for now); gives every page its canonical URL.
 html_theme_options = {"navigation_depth": 3, "collapse_navigation": False}
 html_context = {"display_github": True, "github_user": "Opoku-Emma", "github_repo": "eukscape",
                 "github_version": "main", "conf_py_path": "/docs/"}

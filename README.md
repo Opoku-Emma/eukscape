@@ -17,7 +17,7 @@ protein-level grouping you supply (taxon, bin, quality class...).
 It does not make per-sample reports, and it does not do taxonomy. Groups come from your own columns, so it works
 with any classifier or none.
 
-**Documentation: [eukscape.readthedocs.io](https://eukscape.readthedocs.io)**
+**Documentation: [docs/](docs/)**
 
 > **Status:** pre-release (0.1.0.dev). All commands work and have been tested on real MetaEuk 7, eggNOG-mapper
 > 2.1.12 and run_dbcan 5.2.9 output from 300 samples. Command names and output columns may still change before
@@ -32,7 +32,7 @@ pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
 PyPI and bioconda packages are planned for the first release. See
-[Installation](https://eukscape.readthedocs.io/en/latest/installation.html) for virtual environments and
+[Installation](docs/installation.md) for virtual environments and
 development setup.
 
 ## Quick start
@@ -49,7 +49,7 @@ eukscape run samples.tsv --out results/ --jobs 8 --group-by site
 3. `run` tallies each sample, merges the tallies exactly, and draws the report.
 
 Open `results/report/report.html` to see every chart and table on one page. For large studies, run the `tally` step
-as a cluster array ([Running on a cluster](https://eukscape.readthedocs.io/en/latest/guide/cluster.html)).
+as a cluster array ([Running on a cluster](docs/guide/cluster.md)).
 
 ## How it works
 
@@ -74,28 +74,28 @@ everything after annotation takes under 2 minutes.
   counted as zero. Leave the cell blank rather than pointing at an empty file: empty and cut-off files are errors.
 
 run_dbcan 5 shortens protein IDs to 80 characters; EukScape restores them automatically. See
-[Preparing the inputs](https://eukscape.readthedocs.io/en/latest/guide/inputs.html).
+[Preparing the inputs](docs/guide/inputs.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [Quick start](https://eukscape.readthedocs.io/en/latest/quickstart.html) | from tool output to a report, step by step |
-| [The sample sheet](https://eukscape.readthedocs.io/en/latest/guide/sample-sheet.html) | how `sheet` matches files to samples; writing a sheet by hand |
-| [Grouping](https://eukscape.readthedocs.io/en/latest/guide/grouping.html) | by sample metadata or by protein groups |
-| [Commands](https://eukscape.readthedocs.io/en/latest/commands/index.html) | every command and option |
-| [Output files](https://eukscape.readthedocs.io/en/latest/reference/outputs.html) | every table and column |
-| [Charts](https://eukscape.readthedocs.io/en/latest/reference/charts.html) | every chart and how it adapts to the data |
-| [Methods](https://eukscape.readthedocs.io/en/latest/reference/methods.html) | how every number is computed |
-| [Supported formats](https://eukscape.readthedocs.io/en/latest/reference/formats.html) | tool versions and how they are detected |
-| [Troubleshooting](https://eukscape.readthedocs.io/en/latest/troubleshooting.html) | error messages and fixes |
+| [Quick start](docs/quickstart.md) | from tool output to a report, step by step |
+| [The sample sheet](docs/guide/sample-sheet.md) | how `sheet` matches files to samples; writing a sheet by hand |
+| [Grouping](docs/guide/grouping.md) | by sample metadata or by protein groups |
+| [Commands](docs/commands/index.md) | every command and option |
+| [Output files](docs/reference/outputs.md) | every table and column |
+| [Charts](docs/reference/charts.md) | every chart and how it adapts to the data |
+| [Methods](docs/reference/methods.md) | how every number is computed |
+| [Supported formats](docs/reference/formats.md) | tool versions and how they are detected |
+| [Troubleshooting](docs/troubleshooting.md) | error messages and fixes |
 
 The documentation sources are in [docs/](docs/); build them locally with `pixi run docs`.
 
 ## Citing
 
 If you use EukScape, please cite this repository, and the tools whose output
-it summarises (MetaEuk, eggNOG-mapper, dbCAN). See [Citing](https://eukscape.readthedocs.io/en/latest/citing.html)
+it summarises (MetaEuk, eggNOG-mapper, dbCAN). See [Citing](docs/citing.md)
 for the references.
 
 ## License

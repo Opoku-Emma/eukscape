@@ -23,6 +23,11 @@ classifiers = [
 dev = ["pytest>=8", "ruff>=0.6"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2", "myst-parser>=3", "sphinx-argparse>=0.5"]
 
+[project.urls]
+Documentation = "https://github.com/Opoku-Emma/eukscape/tree/main/docs"
+Source = "https://github.com/Opoku-Emma/eukscape"
+Issues = "https://github.com/Opoku-Emma/eukscape/issues"
+
 [project.scripts]
 eukscape = "eukscape.cli:main"
 
@@ -52,7 +57,8 @@ eukscape = { path = ".", editable = true }
 test = "pytest -q"
 lint = "ruff check src tests"
 
-# Documentation (Read the Docs builds the same pages from .readthedocs.yaml).
+# Documentation: published on GitHub Pages by .github/workflows/docs.yml (.readthedocs.yaml is kept for a later
+# move to Read the Docs).
 [tool.pixi.feature.docs.dependencies]
 sphinx = ">=7"
 sphinx_rtd_theme = ">=2"
