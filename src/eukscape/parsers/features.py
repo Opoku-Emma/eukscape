@@ -1,5 +1,4 @@
-"""Feature rules shared by the parsers: COG letters, KO lists, CAZy family folding and class.
-Shared by the eggNOG-mapper and run_dbcan readers."""
+"""Feature rules shared by the parsers: COG letters, KO lists, CAZy family folding and class."""
 
 import re
 

@@ -19,10 +19,6 @@ with any classifier or none.
 
 **Documentation: [docs/](docs/README.md)**
 
-> **Status:** pre-release (0.1.0.dev). All commands work and have been tested on real MetaEuk 7, eggNOG-mapper
-> 2.1.12 and run_dbcan 5.2.9 output from 300 samples. Command names and output columns may still change before
-> 0.1.0.
-
 ## Install
 
 Requires Python ≥ 3.10; the only runtime dependencies are `polars` (≥ 1.30) and `matplotlib` (≥ 3.8).
@@ -94,9 +90,8 @@ The pages in [docs/](docs/README.md) read directly on GitHub; `pixi run docs` bu
 
 ## Citing
 
-If you use EukScape, please cite this repository, and the tools whose output
-it summarises (MetaEuk, eggNOG-mapper, dbCAN). See [Citing](docs/citing.md)
-for the references.
+If you use EukScape, please cite this repository and the tools whose output it summarises (MetaEuk, eggNOG-mapper,
+dbCAN). See [Citing](docs/citing.md) for the references.
 
 ## License
 

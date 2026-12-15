@@ -26,10 +26,6 @@ eukscape run samples.tsv --out results/ --jobs 8 --group-by site
 
 Open `results/report/report.html`: every chart and table on one page.
 
-> **Status:** EukScape is pre-release (0.1.0.dev). All commands work and have been tested on real MetaEuk 7,
-> eggNOG-mapper 2.1.12 and run_dbcan 5.2.9 output from 300 samples. Command names and output columns may still
-> change before 0.1.0.
-
 ## Where to start
 
 - New here: [Installation](installation.md), then the [Quick start](quickstart.md) walk-through.
