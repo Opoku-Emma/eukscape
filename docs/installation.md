@@ -3,9 +3,7 @@
 EukScape needs Python 3.10 or later. Its only runtime dependencies are [polars](https://pola.rs) (1.30 or later) and
 [matplotlib](https://matplotlib.org); both are installed automatically.
 
-Check your Python first with `python3 --version`. If it is older than 3.10, as on many clusters, load or install a
-newer one before installing EukScape (for example `module load python/3.12` on clusters that use modules, or a
-conda environment as below).
+Check your Python first with `python3 --version`.
 
 ## From GitHub
 
@@ -33,7 +31,7 @@ eukscape --help
 
 ## In a virtual environment
 
-On a shared server or cluster, install into your own environment rather than the system Python:
+Install on a shared server or cluster:
 
 ```bash
 python -m venv ~/envs/eukscape
@@ -49,8 +47,6 @@ mamba activate eukscape
 pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
-On a cluster, install from a login node (it only downloads packages) and run EukScape itself in jobs. See
-[Running on a cluster](guide/cluster.md).
 
 ## What EukScape does not install
 

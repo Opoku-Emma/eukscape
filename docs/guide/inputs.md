@@ -99,8 +99,7 @@ the yield is per Mb of sequence MetaEuk actually saw. Samples with neither are l
 
 ## Compressed files
 
-The MetaEuk FASTA, the contig FASTA, the eggNOG-mapper annotations and the run_dbcan overview may all be gzipped
-(names ending in `.gz`).
+The MetaEuk FASTA, the contig FASTA, the eggNOG-mapper annotations and the run_dbcan overview may all be gzipped.
 
 ## Supported versions
 

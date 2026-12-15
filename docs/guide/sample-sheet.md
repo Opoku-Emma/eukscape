@@ -14,8 +14,8 @@ eukscape sheet metadata.tsv --out samples.tsv \
 
 - **The metadata file** is tab-separated with a header row. It needs a `sample_id` column; every other column is
   copied into the sheet and can be used with `--group-by` (a few names are reserved; see [the sample sheet rules](sample-sheet.md#rules)).
-- **The folders** can all be the same folder. Only `--metaeuk` is required; leave out a tool you didn't run.
-- **The sheet** gets absolute paths, so it works from any directory. Open it, check it, edit it if needed: every
+- **The folders** can all be the same folder. Only `--metaeuk` is required.
+- **The sheet** gets absolute paths, so it works from any directory. Edit it if needed: every
   later command reads it as it is.
 
 `sheet` writes nothing if anything is wrong, and prints how many files it found for each column:
@@ -55,9 +55,7 @@ wrote it.
   runs/S1_overview.tsv
   ```
 
-Matching is never by bare prefix, so `S1` does not pick up `S10`'s files. When several sample IDs start a file
-name (`S1` and `S1_a`, say), the longest wins. A file that could still belong to two samples, such as
-`runs/S1/S10.fas`, is an error rather than a guess.
+Matching is never by bare prefix, so `S1` does not pick up `S10`'s files.
 
 **Which tool.** The file name picks candidates, and the first lines of the file confirm them:
 
@@ -72,10 +70,6 @@ So MetaEuk's `*.codon.fas` (nucleotide) is not taken as proteins, and is not tak
 are MetaEuk's). run_dbcan's copy of its own input (`uniInput.faa`) is skipped by name. eggNOG-mapper's other files
 (`.emapper.hits`, `.emapper.seed_orthologs`) don't match. Candidates rejected by their content are listed as a
 warning.
-
-**What is skipped.** Hidden folders (`.git`, `.snakemake`, ...) and folders a resumable pipeline leaves behind
-(names ending in `.inprogress` or containing `.failed_`). An empty file is used only if it is a sample's only
-candidate, so a sample with zero predicted proteins still gets a row, and `validate` then reports it.
 
 ### When a sample has no file, or two
 
@@ -144,7 +138,6 @@ The sheet is a plain TSV with a header row:
   `length_max`, `exons_min`, `exons_mean`, `exons_max`. Rename such a column (for example `proteins_meta`).
 - A sheet saved from Excel as "Unicode text" or "UTF-8 tab-delimited" works, byte-order mark and Windows line ends
   included.
-- File formats are recognised from their header lines, so name your files however you like.
 
 ## After writing the sheet
 

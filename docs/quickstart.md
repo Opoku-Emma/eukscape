@@ -16,7 +16,6 @@ eukscape validate samples.tsv
 eukscape run samples.tsv --out results --jobs 4 --group-by habitat
 ```
 
-The rest of this page does the same with your own data.
 
 ## 1. Describe your samples
 

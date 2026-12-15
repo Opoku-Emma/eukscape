@@ -7,12 +7,12 @@
 #SBATCH --time=04:00:00
 #SBATCH --output=logs/tally_%A_%a.out
 
-## === START: Submit (run these on the login node, not this script) === ##
+## === START: Submit (run these commands, not this script) === ##
 # mkdir -p logs
 # jid=$(sbatch --parsable --array=1-100%20 examples/slurm_tally.sh samples.tsv tallies/)
 # sbatch --dependency=afterok:$jid --mem=16G --time=01:00:00 --output=logs/merge_%j.out \
 #     --wrap "eukscape merge samples.tsv --tallies tallies/ --out merged/"
-## === END: Submit (run these on the login node, not this script) === ##
+## === END: Submit (run these commands, not this script) === ##
 
 ## === START: Tally one block === ##
 set -euo pipefail
