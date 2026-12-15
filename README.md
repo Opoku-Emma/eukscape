@@ -47,6 +47,16 @@ eukscape run samples.tsv --out results/ --jobs 8 --group-by site
 Open `results/report/report.html` to see every chart and table on one page. For large studies, run the `tally` step
 as a cluster array ([Running on a cluster](docs/guide/cluster.md)).
 
+**Try it first** on the synthetic study in [examples/data/](examples/data/README.md): 100 samples from three habitats, with
+MetaEuk, eggNOG-mapper and run_dbcan output in their real formats. It runs in under a minute:
+
+```bash
+cd examples/data
+eukscape sheet metadata.tsv --metaeuk runs --eggnog runs --dbcan runs --out samples.tsv
+eukscape validate samples.tsv
+eukscape run samples.tsv --out results --jobs 4 --group-by habitat
+```
+
 ## How it works
 
 MetaEuk, eggNOG-mapper and run_dbcan each write one set of files per sample. EukScape splits summarising them into

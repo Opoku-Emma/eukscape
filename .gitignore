@@ -10,6 +10,8 @@ dist/
 # Local test runs, eukscape output and Slurm logs.
 scratch/
 results/
+# Written when trying the example study (examples/data/README.md).
+examples/data/samples.tsv
 logs/
 *.out
 *.err

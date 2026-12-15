@@ -3,6 +3,21 @@
 This walk-through takes a study from tool output to a finished report. It assumes MetaEuk has been run on every
 sample and, optionally, eggNOG-mapper and run_dbcan on MetaEuk's predicted proteins (see [Preparing the inputs](guide/inputs.md)).
 
+## Try it on the example study
+
+The repository ships a synthetic study in `examples/data/`: 100 samples from three habitats, with MetaEuk,
+eggNOG-mapper and run_dbcan output in their real formats (see its
+[README](https://github.com/Opoku-Emma/eukscape/tree/main/examples/data)). It runs in under a minute and is the quickest way to see every step below:
+
+```bash
+cd examples/data
+eukscape sheet metadata.tsv --metaeuk runs --eggnog runs --dbcan runs --out samples.tsv
+eukscape validate samples.tsv
+eukscape run samples.tsv --out results --jobs 4 --group-by habitat
+```
+
+The rest of this page does the same with your own data.
+
 ## 1. Describe your samples
 
 Write a tab-separated metadata file with a `sample_id` column and any columns you might want to compare samples by:

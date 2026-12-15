@@ -14,3 +14,4 @@ First release.
 - Tables and charts for annotation coverage, yield, protein length and exons, COG profiles, KEGG orthologs and
   CAZymes; a self-contained HTML report.
 - KEGG-Decoder export.
+- A synthetic example study in `examples/data/` (100 samples, three habitats) to try every command on.
