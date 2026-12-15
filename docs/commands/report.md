@@ -9,12 +9,25 @@ eukscape report merged/ --out report/ --group-by site --group-by protein_group -
 
 ## Usage
 
-```{argparse}
-:module: eukscape.cli
-:func: build_parser
-:prog: eukscape
-:path: report
+<!-- usage: report (written by docs/update_embeds.py from `eukscape report --help`; do not edit by hand) -->
+```text
+usage: eukscape report [-h] --out OUT [--group-by GROUP_BY] [--top TOP]
+                       [--min-proteins MIN_PROTEINS] [--format FORMAT]
+                       merged
+
+positional arguments:
+  merged
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT
+  --group-by GROUP_BY   sample column or protein_group; repeatable
+  --top TOP             features shown per chart and table
+  --min-proteins MIN_PROTEINS
+                        smallest sample or group used for rates
+  --format FORMAT       chart formats, comma-separated
 ```
+<!-- /usage -->
 
 ## What it does
 
@@ -31,25 +44,29 @@ Finally it writes `report.md` and `report.html`.
 
 ## Options in detail
 
-`--group-by COL`
-: A sample sheet column (any metadata column) or `protein_group`. Repeatable; each gets its own folder. A column
-  name with characters other than letters, digits, `.`, `_`, `-` is sanitised for the folder name.
+**`--group-by COL`**
 
-`--top N`
-: How many features the "top" tables and charts show (default 20). Top features are those with the highest rate in
-  any group, plus (for the tables) the highest prevalence.
+A sample sheet column (any metadata column) or `protein_group`. Repeatable; each gets its own folder. A column
+name with characters other than letters, digits, `.`, `_`, `-` is sanitised for the folder name.
 
-`--min-proteins N`
-: The smallest sample or group whose rates are trusted (default 100). It is used three ways:
-  - per-sample rate quantiles (`rate_min` ... `rate_max`) use only samples with at least N proteins;
-  - groups with fewer proteins are left out of the charts (the tables keep them, and the report names them);
-  - per-sample heatmaps show only samples with at least N proteins.
+**`--top N`**
 
-  In a sample with 20 proteins, one protein is 50 per 1,000; such rates swamp everything else.
+How many features the "top" tables and charts show (default 20). Top features are those with the highest rate in
+any group, plus (for the tables) the highest prevalence.
 
-`--format`
-: Comma-separated chart formats: `svg`, `pdf`, `png` (default `svg,pdf`). SVG keeps text as text and is what
-  `report.html` embeds; PDF embeds fonts for journals; PNG is for quick viewing.
+**`--min-proteins N`**
+
+The smallest sample or group whose rates are trusted (default 100). It is used three ways:
+- per-sample rate quantiles (`rate_min` ... `rate_max`) use only samples with at least N proteins;
+- groups with fewer proteins are left out of the charts (the tables keep them, and the report names them);
+- per-sample heatmaps show only samples with at least N proteins.
+
+In a sample with 20 proteins, one protein is 50 per 1,000; such rates swamp everything else.
+
+**`--format`**
+
+Comma-separated chart formats: `svg`, `pdf`, `png` (default `svg,pdf`). SVG keeps text as text and is what
+`report.html` embeds; PDF embeds fonts for journals; PNG is for quick viewing.
 
 ## Output
 
@@ -63,7 +80,7 @@ report/
 └── by_<column>/         the same, split by that column
 ```
 
-The tables and charts are described in {doc}`../reference/outputs` and {doc}`../reference/charts`.
+The tables and charts are described in [Output files](../reference/outputs.md) and [Charts](../reference/charts.md).
 
 `report.html` has no external dependencies: the SVGs are inlined, so it can be emailed or archived as one file.
 

@@ -8,7 +8,7 @@ questions.
 | **samples** | a column of the sample sheet | how do sites, depths, seasons... differ? | `--group-by site` |
 | **proteins** | a `protein_id → group` table | how do kinds of protein differ, across the whole study? | `--group-by protein_group` |
 
-Grouping happens only in {doc}`../commands/report`, from the merged counts. Changing it never re-reads any tool
+Grouping happens only in [eukscape report](../commands/report.md), from the merged counts. Changing it never re-reads any tool
 output.
 
 ## Grouping samples
@@ -25,7 +25,7 @@ charts, split by that column. `report/dataset/` always treats all samples as one
 - Samples with a blank value are grouped as `(no value)`.
 - Numeric columns are grouped by their exact values. To group depths into zones, add a column (`depth_zone`) with
   the zones you want.
-- To use a column added after merging, add it to the sample sheet and re-run {doc}`../commands/merge` (seconds;
+- To use a column added after merging, add it to the sample sheet and re-run [eukscape merge](../commands/merge.md) (seconds;
   it does not re-tally).
 
 ## Grouping proteins
@@ -84,4 +84,4 @@ Tables always keep every group. Charts adapt:
   the same exact merge rules as everything else.
 - **Prevalence charts** need at least 5 samples with that tool's output in a group.
 
-See {doc}`../reference/charts` for every layout rule.
+See [Charts](../reference/charts.md) for every layout rule.

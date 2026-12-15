@@ -1,7 +1,7 @@
 # Quick start
 
 This walk-through takes a study from tool output to a finished report. It assumes MetaEuk has been run on every
-sample and, optionally, eggNOG-mapper and run_dbcan on MetaEuk's predicted proteins (see {doc}`guide/inputs`).
+sample and, optionally, eggNOG-mapper and run_dbcan on MetaEuk's predicted proteins (see [Preparing the inputs](guide/inputs.md)).
 
 ## 1. Describe your samples
 
@@ -37,7 +37,7 @@ Next: eukscape validate samples.tsv
 
 `samples.tsv` now lists every sample's files plus your metadata. A blank cell means that tool was not run for that
 sample; EukScape leaves the sample out of that tool's numbers rather than counting it as zero. See
-{doc}`guide/sample-sheet` for how files are matched and what to do when a layout is unusual.
+[The sample sheet](guide/sample-sheet.md) for how files are matched and what to do when a layout is unusual.
 
 ## 3. Check the files
 
@@ -64,8 +64,8 @@ On one machine:
 eukscape run samples.tsv --out results/ --jobs 8 --group-by site --group-by season
 ```
 
-This runs {doc}`commands/tally` (8 samples at a time), {doc}`commands/merge` and {doc}`commands/report`. For
-hundreds or thousands of samples, run `tally` as a cluster array instead ({doc}`guide/cluster`).
+This runs [eukscape tally](commands/tally.md) (8 samples at a time), [eukscape merge](commands/merge.md) and [eukscape report](commands/report.md). For
+hundreds or thousands of samples, run `tally` as a cluster array instead ([Running on a cluster](guide/cluster.md)).
 
 ## 5. Look at the results
 
@@ -82,7 +82,7 @@ results/
 ```
 
 Start with `report/report.html`. Each folder also holds the TSV tables behind its charts, for your own analyses.
-{doc}`reference/outputs` describes every file and column, and {doc}`reference/charts` every chart.
+[Output files](reference/outputs.md) describes every file and column, and [Charts](reference/charts.md) every chart.
 
 ## 6. Change the grouping
 
@@ -93,4 +93,4 @@ eukscape report results/merged/ --out results/report/ --group-by depth_zone
 ```
 
 To add a new grouping column, add it to `samples.tsv`, re-run `merge` (seconds) and then `report`. To group
-proteins rather than samples, see {doc}`guide/grouping`.
+proteins rather than samples, see [Grouping samples and proteins](guide/grouping.md).

@@ -8,12 +8,17 @@ eukscape validate samples.tsv
 
 ## Usage
 
-```{argparse}
-:module: eukscape.cli
-:func: build_parser
-:prog: eukscape
-:path: validate
+<!-- usage: validate (written by docs/update_embeds.py from `eukscape validate --help`; do not edit by hand) -->
+```text
+usage: eukscape validate [-h] sheet
+
+positional arguments:
+  sheet
+
+options:
+  -h, --help  show this help message and exit
 ```
+<!-- /usage -->
 
 ## What it checks
 

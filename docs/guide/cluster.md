@@ -20,11 +20,37 @@ independent, so they can be spread across as many jobs as you like. Everything a
 `tally --shard K/N` takes the K-th of N contiguous blocks of rows of the sheet (K from 1). With a Slurm array of N
 tasks, task K runs `--shard K/N`, so the whole sheet is covered without writing any lists of samples.
 
-[examples/slurm_tally.sh](https://github.com/Opoku-Emma/eukscape/blob/main/examples/slurm_tally.sh) does this:
+[examples/slurm_tally.sh](../../examples/slurm_tally.sh) does this:
 
-```{literalinclude} ../../examples/slurm_tally.sh
-:language: bash
+<!-- include: examples/slurm_tally.sh (written by docs/update_embeds.py; do not edit by hand) -->
+```bash
+#!/bin/bash
+# Tally a large sample sheet as a Slurm array: each task takes one contiguous block of rows; a resubmission
+# skips samples whose tally is complete and current. Usage: see "Submit" below.
+#SBATCH --job-name=eukscape_tally
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=04:00:00
+#SBATCH --output=logs/tally_%A_%a.out
+
+## === START: Submit (run these on the login node, not this script) === ##
+# mkdir -p logs
+# jid=$(sbatch --parsable --array=1-100%20 examples/slurm_tally.sh samples.tsv tallies/)
+# sbatch --dependency=afterok:$jid --mem=16G --time=01:00:00 --output=logs/merge_%j.out \
+#     --wrap "eukscape merge samples.tsv --tallies tallies/ --out merged/"
+## === END: Submit (run these on the login node, not this script) === ##
+
+## === START: Tally one block === ##
+set -euo pipefail
+SHEET=${1:?sample sheet}
+OUT=${2:?tally directory}
+# Works for any array range (0-99 or 1-100): block K of N counted from the range's start.
+K=$(( SLURM_ARRAY_TASK_ID - SLURM_ARRAY_TASK_MIN + 1 ))
+N=$(( SLURM_ARRAY_TASK_MAX - SLURM_ARRAY_TASK_MIN + 1 ))
+eukscape tally "$SHEET" --out "$OUT" --shard "$K/$N"
+## === END: Tally one block === ##
 ```
+<!-- /include -->
 
 ## A complete run
 

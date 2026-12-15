@@ -46,12 +46,12 @@ pip install git+https://github.com/Opoku-Emma/eukscape.git
 ```
 
 On a cluster, install from a login node (it only downloads packages) and run EukScape itself in jobs. See
-{doc}`guide/cluster`.
+[Running on a cluster](guide/cluster.md).
 
 ## What EukScape does not install
 
 EukScape summarises the output of MetaEuk, eggNOG-mapper and run_dbcan; it does not run them. Install those tools
-(and their databases) separately, following their own documentation. See {doc}`guide/inputs` for how to run them so
+(and their databases) separately, following their own documentation. See [Preparing the inputs](guide/inputs.md) for how to run them so
 that EukScape can read their output.
 
 ## For development

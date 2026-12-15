@@ -31,7 +31,7 @@ samples or 3,000.
 - More than 8 groups: the 7 largest by protein count are drawn and the rest pooled as `other` (pooled exactly).
 - Groups with fewer than `--min-proteins` proteins are left out of the charts, and the report names them.
 - When one sample holds 25 % or more of a group's proteins, the report names the group: its pooled rates mostly
-  describe that sample (see {doc}`methods`).
+  describe that sample (see [How the numbers are computed](methods.md)).
 
 **Samples**
 

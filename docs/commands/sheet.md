@@ -10,12 +10,33 @@ eukscape sheet metadata.tsv --out samples.tsv \
 
 ## Usage
 
-```{argparse}
-:module: eukscape.cli
-:func: build_parser
-:prog: eukscape
-:path: sheet
+<!-- usage: sheet (written by docs/update_embeds.py from `eukscape sheet --help`; do not edit by hand) -->
+```text
+usage: eukscape sheet [-h] --out OUT [--metaeuk DIR] [--metaeuk-pattern TEMPLATE] [--eggnog DIR]
+                      [--eggnog-pattern TEMPLATE] [--dbcan DIR] [--dbcan-pattern TEMPLATE]
+                      [--contigs DIR] [--contigs-pattern TEMPLATE]
+                      metadata
+
+positional arguments:
+  metadata              TSV with a sample_id column and any metadata columns
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT             sample sheet to write
+  --metaeuk DIR         folder searched for each sample's MetaEuk protein FASTA
+  --metaeuk-pattern TEMPLATE
+                        path under --metaeuk with {sample}, e.g. '{sample}/file'; skips the search
+  --eggnog DIR          folder searched for each sample's eggNOG-mapper .emapper.annotations file
+  --eggnog-pattern TEMPLATE
+                        path under --eggnog with {sample}, e.g. '{sample}/file'; skips the search
+  --dbcan DIR           folder searched for each sample's run_dbcan overview.tsv / overview.txt
+  --dbcan-pattern TEMPLATE
+                        path under --dbcan with {sample}, e.g. '{sample}/file'; skips the search
+  --contigs DIR         folder searched for each sample's contig FASTA
+  --contigs-pattern TEMPLATE
+                        path under --contigs with {sample}, e.g. '{sample}/file'; skips the search
 ```
+<!-- /usage -->
 
 ## What it does
 
@@ -27,7 +48,7 @@ eukscape sheet metadata.tsv --out samples.tsv \
    nucleotide FASTA).
 5. Writes the sheet (absolute paths, metadata columns after the path columns) and prints a summary.
 
-The full matching rules, with examples, are in {doc}`../guide/sample-sheet`.
+The full matching rules, with examples, are in [The sample sheet](../guide/sample-sheet.md).
 
 ## Output
 

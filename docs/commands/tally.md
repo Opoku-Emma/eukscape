@@ -11,12 +11,33 @@ eukscape tally samples.tsv --out tallies/ --sample S1 --sample S2
 
 ## Usage
 
-```{argparse}
-:module: eukscape.cli
-:func: build_parser
-:prog: eukscape
-:path: tally
+<!-- usage: tally (written by docs/update_embeds.py from `eukscape tally --help`; do not edit by hand) -->
+```text
+usage: eukscape tally [-h] --out OUT [--sample SAMPLE | --shard SHARD] [--force]
+                      [--protein-groups PROTEIN_GROUPS] [--length-bins LENGTH_BINS]
+                      [--exon-bins EXON_BINS] [--dbcan-min-tools DBCAN_MIN_TOOLS] [--jobs JOBS]
+                      sheet
+
+positional arguments:
+  sheet
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT
+  --sample SAMPLE       sample_id to tally; repeatable
+  --shard SHARD         K/N: the K-th of N contiguous blocks of rows (e.g. a Slurm array task)
+  --force               re-tally samples whose tally is up to date
+  --protein-groups PROTEIN_GROUPS
+                        TSV sample_id, protein_id, group for all samples
+  --length-bins LENGTH_BINS
+                        length bin edges in aa
+  --exon-bins EXON_BINS
+                        exons-per-protein bin edges
+  --dbcan-min-tools DBCAN_MIN_TOOLS
+                        run_dbcan v4 only: tools that must agree
+  --jobs JOBS           samples tallied in parallel
 ```
+<!-- /usage -->
 
 ## What it does, per sample
 
@@ -24,11 +45,11 @@ eukscape tally samples.tsv --out tallies/ --sample S1 --sample S2
    Duplicate protein IDs are an error.
 2. Reads the eggNOG-mapper annotations (only the columns it needs): COG categories and KEGG orthologs per protein.
 3. Reads the run_dbcan overview: CAZy families per protein. For run_dbcan 5, restores the full protein IDs that
-   run_dbcan cut to 80 characters (see {ref}`run-dbcan-ids`).
+   run_dbcan cut to 80 characters (see [run_dbcan 5 shortens protein IDs](../guide/inputs.md#run_dbcan-5-shortens-protein-ids)).
 4. Checks that every annotated protein ID is in the FASTA.
 5. Reads the protein groups, if given.
 6. Counts, for all proteins and for each protein group: proteins with each feature, length and exon bins, and the
-   summary statistics. See {doc}`../reference/methods` for the rules.
+   summary statistics. See [How the numbers are computed](../reference/methods.md) for the rules.
 7. Counts the input bp from the contig FASTA when `input_bp` is not given.
 8. Writes `<sample_id>.parquet` (the counts) and `<sample_id>.json` (what was read, with which settings).
 
@@ -60,7 +81,7 @@ complete tally exactly when its JSON exists, so a job killed mid-sample never le
 
 For each sample, in the `--out` folder:
 
-- `<sample_id>.parquet`: the tally table (format in {doc}`../reference/outputs`), a few thousand rows.
+- `<sample_id>.parquet`: the tally table (format in [Output files](../reference/outputs.md)), a few thousand rows.
 - `<sample_id>.json`: the EukScape version, settings, every input's path, size and modification time, the formats
   detected, the number of proteins, proteins without an exon count, proteins with an eggNOG row, and run_dbcan IDs
   restored.

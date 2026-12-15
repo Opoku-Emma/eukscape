@@ -1,5 +1,5 @@
 """Sphinx configuration for the EukScape documentation (Read the Docs theme, Markdown pages via MyST).
-The command reference is generated from eukscape.cli.build_parser, so it always matches `--help`."""
+The command usage blocks are written by docs/update_embeds.py from `--help`, and a test keeps them current."""
 
 import sys
 from pathlib import Path
@@ -16,11 +16,14 @@ version = ".".join(__version__.split(".")[:2])
 ## === END: Project === ##
 
 ## === START: Build === ##
-extensions = ["myst_parser", "sphinxarg.ext", "sphinx.ext.githubpages"]
+extensions = ["myst_parser", "sphinx.ext.githubpages"]
 source_suffix = {".md": "markdown"}
-# SPEC.md is the developer design record, not user documentation.
-exclude_patterns = ["_build", "SPEC.md"]
-myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
+# SPEC.md is the developer design record, not user documentation; README.md is the GitHub front page, included
+# by index.md rather than built on its own.
+exclude_patterns = ["_build", "SPEC.md", "README.md"]
+# Pages are plain GitHub-flavoured Markdown so they read the same on GitHub (tests/test_docs.py checks this);
+# only $...$ maths needs an extension, and GitHub renders it too.
+myst_enable_extensions = ["dollarmath"]
 myst_heading_anchors = 3
 # Option names like --metaeuk must stay two hyphens, not become an en dash.
 smartquotes = False

@@ -13,7 +13,7 @@ renaming, but the tools have to be run in a way that keeps their protein IDs con
 | assembly | contig FASTA, or a number of bp | no | proteins per Mb of input (the yield chart) |
 
 Each sample can have any combination of eggNOG-mapper and run_dbcan output. A sample without one is left out of
-that tool's numbers; it is never counted as having no hits (see {ref}`not-run-is-not-zero`).
+that tool's numbers; it is never counted as having no hits (see [Not run is not zero](../reference/methods.md#not-run-is-not-zero)).
 
 ## The two rules
 
@@ -22,7 +22,7 @@ that tool's numbers; it is never counted as having no hits (see {ref}`not-run-is
    protein's exon count from its MetaEuk header.
 2. **Keep eggNOG-mapper's comment lines** (don't use `--no_file_comments`). The column header is written either way,
    but the `## N queries scanned` line at the end is how EukScape tells a finished file from one cut off by a killed
-   job. eggNOG-mapper 2.1.2 or later is needed (see {doc}`../reference/formats`).
+   job. eggNOG-mapper 2.1.2 or later is needed (see [Supported input formats](../reference/formats.md)).
 
 ## A typical per-sample run
 
@@ -52,7 +52,7 @@ S1/
     └── ...                      not used
 ```
 
-Any layout works, flat or nested; {doc}`sample-sheet` explains how `eukscape sheet` finds the files.
+Any layout works, flat or nested; [The sample sheet](sample-sheet.md) explains how `eukscape sheet` finds the files.
 
 ## Protein IDs
 
@@ -75,7 +75,6 @@ The exon count is field 6 of the MetaEuk header, used only when the header has t
 cover only the proteins that kept a MetaEuk header (`exons_counted` in the outputs), and `validate` reports
 "renamed headers (no exon counts)". The GFF cannot fill the gap, so EukScape does not read it.
 
-(run-dbcan-ids)=
 ### run_dbcan 5 shortens protein IDs
 
 Before searching, run_dbcan 5 rewrites every input ID: it keeps the first word, replaces `|` with `-` if the ID
@@ -105,5 +104,5 @@ run_dbcan overview must be plain text.
 
 ## Supported versions
 
-Formats are recognised from each file's header line, never from its name. See {doc}`../reference/formats` for the
+Formats are recognised from each file's header line, never from its name. See [Supported input formats](../reference/formats.md) for the
 versions supported and how each is detected.

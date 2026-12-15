@@ -13,7 +13,7 @@ eukscape sheet metadata.tsv --out samples.tsv \
 ```
 
 - **The metadata file** is tab-separated with a header row. It needs a `sample_id` column; every other column is
-  copied into the sheet and can be used with `--group-by` (a few names are reserved; see {ref}`sheet-rules`).
+  copied into the sheet and can be used with `--group-by` (a few names are reserved; see [the sample sheet rules](sample-sheet.md#rules)).
 - **The folders** can all be the same folder. Only `--metaeuk` is required; leave out a tool you didn't run.
 - **The sheet** gets absolute paths, so it works from any directory. Open it, check it, edit it if needed: every
   later command reads it as it is.
@@ -128,11 +128,10 @@ The sheet is a plain TSV with a header row:
 | `dbcan` | no | run_dbcan 5 `overview.tsv`, or run_dbcan 4 `overview.txt`. |
 | `input_bp` | no | Total bp of the sequence MetaEuk searched, for proteins per Mb. |
 | `contigs` | no | FASTA of that sequence; its bp are counted when `input_bp` is empty. |
-| `protein_groups` | no | Per-sample `protein_id → group` table (see {doc}`grouping`). |
+| `protein_groups` | no | Per-sample `protein_id → group` table (see [Grouping samples and proteins](grouping.md)). |
 | `gff` | no | MetaEuk GFF. Accepted but not used yet. |
 | anything else | no | Sample metadata, usable with `--group-by`, except the names EukScape writes itself (below). |
 
-(sheet-rules)=
 ### Rules
 
 - Relative paths are read relative to the sample sheet's folder.
@@ -149,5 +148,5 @@ The sheet is a plain TSV with a header row:
 
 ## After writing the sheet
 
-Always run {doc}`../commands/validate` before a long run. It checks every file's format in seconds and reports
+Always run [eukscape validate](../commands/validate.md) before a long run. It checks every file's format in seconds and reports
 problems for all samples at once.

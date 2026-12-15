@@ -8,12 +8,20 @@ eukscape merge samples.tsv --tallies tallies/ --out merged/
 
 ## Usage
 
-```{argparse}
-:module: eukscape.cli
-:func: build_parser
-:prog: eukscape
-:path: merge
+<!-- usage: merge (written by docs/update_embeds.py from `eukscape merge --help`; do not edit by hand) -->
+```text
+usage: eukscape merge [-h] --tallies TALLIES --out OUT [--allow-missing] sheet
+
+positional arguments:
+  sheet
+
+options:
+  -h, --help         show this help message and exit
+  --tallies TALLIES
+  --out OUT
+  --allow-missing    merge even if some samples have no tally
 ```
+<!-- /usage -->
 
 ## What it does
 
@@ -38,7 +46,7 @@ or change metadata columns in the sheet; there is no need to re-tally.
 | `kegg_decoder_samples.tsv` | sample IDs as written in the KEGG-Decoder file |
 | `merge_info.json` | samples merged and missing, versions, settings, formats, total proteins |
 
-Every column is described in {doc}`../reference/outputs`.
+Every column is described in [Output files](../reference/outputs.md).
 
 ## Errors
 

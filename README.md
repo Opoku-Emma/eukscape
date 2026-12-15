@@ -17,7 +17,7 @@ protein-level grouping you supply (taxon, bin, quality class...).
 It does not make per-sample reports, and it does not do taxonomy. Groups come from your own columns, so it works
 with any classifier or none.
 
-**Documentation: [docs/](docs/)**
+**Documentation: [docs/](docs/README.md)**
 
 > **Status:** pre-release (0.1.0.dev). All commands work and have been tested on real MetaEuk 7, eggNOG-mapper
 > 2.1.12 and run_dbcan 5.2.9 output from 300 samples. Command names and output columns may still change before
@@ -90,7 +90,7 @@ run_dbcan 5 shortens protein IDs to 80 characters; EukScape restores them automa
 | [Supported formats](docs/reference/formats.md) | tool versions and how they are detected |
 | [Troubleshooting](docs/troubleshooting.md) | error messages and fixes |
 
-The documentation sources are in [docs/](docs/); build them locally with `pixi run docs`.
+The pages in [docs/](docs/README.md) read directly on GitHub; `pixi run docs` builds the same pages as a website.
 
 ## Citing
 

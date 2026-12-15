@@ -36,7 +36,7 @@ EukScape reads the predicted proteins FASTA (`*.fas` from `easy-predict`). Each 
 ```
 
 and the whole first word is the protein ID. The layout has not changed from MetaEuk 4 to 7. Files with renamed
-headers are accepted; exon counts are then unavailable (see {doc}`../guide/inputs`). Duplicate protein IDs are an
+headers are accepted; exon counts are then unavailable (see [Preparing the inputs](../guide/inputs.md)). Duplicate protein IDs are an
 error.
 
 ## eggNOG-mapper
@@ -58,17 +58,19 @@ Other columns (GO terms, EC numbers, PFAMs...) are not read in this version.
 
 ## run_dbcan
 
-run_dbcan 5 (`overview.tsv`)
-: Families come from `Recommend Results`, run_dbcan's own consensus, `|`-separated. Protein IDs in `Gene ID` are
-  restored to the full MetaEuk IDs (see {ref}`run-dbcan-ids`). run_dbcan 5.0 and 5.1 do not shorten IDs; their
-  full IDs are matched as they are.
+**run_dbcan 5 (`overview.tsv`)**
 
-run_dbcan 4 (`overview.txt`)
-: Families come from the tool columns (`HMMER`, `dbCAN_sub`, `DIAMOND`; also `eCAMI` and `Hotpep` in older
-  releases), `+`-separated. A family counts when at least `--dbcan-min-tools` tools (default 2) report that family. This is
-  stricter than run_dbcan's own rule, which keeps a protein found by at least two tools and takes its families from
-  the HMM and dbCAN-sub hits. For multi-domain proteins the two can differ, so run_dbcan 4 and 5 samples are close
-  but not strictly comparable; keep one version within a study where you can.
+Families come from `Recommend Results`, run_dbcan's own consensus, `|`-separated. Protein IDs in `Gene ID` are
+restored to the full MetaEuk IDs (see [run_dbcan 5 shortens protein IDs](../guide/inputs.md#run_dbcan-5-shortens-protein-ids)). run_dbcan 5.0 and 5.1 do not shorten IDs; their
+full IDs are matched as they are.
+
+**run_dbcan 4 (`overview.txt`)**
+
+Families come from the tool columns (`HMMER`, `dbCAN_sub`, `DIAMOND`; also `eCAMI` and `Hotpep` in older
+releases), `+`-separated. A family counts when at least `--dbcan-min-tools` tools (default 2) report that family. This is
+stricter than run_dbcan's own rule, which keeps a protein found by at least two tools and takes its families from
+the HMM and dbCAN-sub hits. For multi-domain proteins the two can differ, so run_dbcan 4 and 5 samples are close
+but not strictly comparable; keep one version within a study where you can.
 
 ## Asking for another format
 

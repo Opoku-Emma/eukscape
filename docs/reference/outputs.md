@@ -117,7 +117,7 @@ For `cog`, `ko`, `cazy_family` and `cazy_class`, one row per group and feature p
 | `samples_rated` | samples with at least `--min-proteins` proteins, used for the spread |
 | `rate_min`, `rate_q1`, `rate_median`, `rate_q3`, `rate_max` | spread of per-sample rates (per 1,000) across the rated samples |
 
-See {doc}`methods` for how each is computed.
+See [How the numbers are computed](methods.md) for how each is computed.
 
 ### `top_<kind>.tsv`
 
@@ -146,4 +146,4 @@ The rows of `features_<kind>.tsv` for the top `--top` features by `per_1000` in 
 - `report.html`: one self-contained page (SVG charts inlined, no external files), with every section's tables and
   charts.
 - `report.md`: the same as Markdown, linking to the SVG (or PNG) files.
-- One file per chart per format; see {doc}`charts`.
+- One file per chart per format; see [Charts](charts.md).
